@@ -10,7 +10,7 @@ import { Room } from '../net/room';
       <ul class="flex flex-col gap-2 text-[19px]">
         @for (p of room.players(); track p.id) {
           <li>
-            {{ p.name }}
+            {{ p.name }} · {{ p.avatar ?? 'no key yet' }}
             @if (p.id === room.hostId()) { · host }
             @if (p.id === room.you()) { · you }
           </li>

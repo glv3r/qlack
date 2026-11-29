@@ -1,6 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import type { PlayerInfo } from '@qlack/engine';
+import { PlayerColor } from '../ui/player-color';
 import { Socket } from './socket';
+
+// Colours are handed out by join order, in palette order.
+const PALETTE: PlayerColor[] = ['lime', 'pink', 'sky', 'lilac', 'orange', 'mint', 'sun', 'magenta'];
 
 // What we need to rejoin after a refresh: join_room takes code, token and name.
 export type Session = { code: string; token: string; name: string };
@@ -16,6 +20,11 @@ export class Room {
   readonly you = signal<string | null>(null);
   readonly hostId = signal<string | null>(null);
   readonly players = signal<PlayerInfo[]>([]);
+
+  // Player id → colour. Recomputed whenever players changes.
+  readonly colors = computed(
+    () => new Map(this.players().map((p, i) => [p.id, PALETTE[i % PALETTE.length]] as const)),
+  );
 
   constructor() {
     // A root service lives as long as the app, so these never need unsubscribing.

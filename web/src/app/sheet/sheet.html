@@ -43,10 +43,24 @@
       <div class="flex flex-col gap-4">
         <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Avatar</h3>
         <div class="flex flex-wrap gap-4">
-          <app-avatar key="esc">•‿•</app-avatar>
+          <app-avatar key="esc" />
           @for (p of players; track p.name) {
-            <app-avatar [key]="p.key" [color]="p.color">•‿•</app-avatar>
+            <app-avatar [key]="p.key" [color]="p.color" />
           }
+        </div>
+        <div class="flex items-end gap-7">
+          <app-avatar key="enter" color="lime" [size]="100" />
+          <app-avatar key="enter" color="lime" />
+          <app-avatar key="enter" color="lime" [size]="16" />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">AvatarTile</h3>
+        <div class="grid grid-cols-[repeat(3,168px)] gap-7 pt-4 pl-3">
+          <button appAvatarTile key="fn" state="selected" color="orange"></button>
+          <button appAvatarTile key="caps" state="taken" owner="priya" ownerColor="pink"></button>
+          <button appAvatarTile key="tab"></button>
         </div>
       </div>
     </section>

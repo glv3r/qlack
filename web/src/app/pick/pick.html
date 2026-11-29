@@ -1,0 +1,21 @@
+<main class="min-h-screen p-page-gutter flex flex-col gap-12">
+  <h1 class="font-bold text-[88px] leading-[0.95] tracking-[-0.04em]">Pick your key.</h1>
+
+  <!-- Six 168px columns with a 24px gap, per the design. -->
+  <div class="grid grid-cols-[repeat(6,168px)] gap-7">
+    @for (a of avatars; track a) {
+      @let owner = owners().get(a);
+      <button
+        appAvatarTile
+        [key]="a"
+        [state]="owner ? 'taken' : a === last ? 'selected' : 'free'"
+        [color]="myColor()"
+        [owner]="owner?.name"
+        [ownerColor]="owner?.color ?? 'lime'"
+        (click)="pick(a)"
+      ></button>
+    }
+  </div>
+
+  <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
+</main>

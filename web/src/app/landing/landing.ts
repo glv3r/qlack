@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import type { ClientMessage } from '@qlack/engine';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
 import { Button } from '../ui/button/button';
@@ -22,20 +23,31 @@ export class Landing {
   // [(ngModel)] keeps these in step with the fields, both ways.
   protected readonly name = signal('');
   protected readonly code = signal('');
+  // The last thing that went wrong, shown under the form. null hides it.
+  protected readonly error = signal<string | null>(null);
 
   constructor() {
-    this.socket.on('joined').pipe(takeUntilDestroyed()).subscribe(() => this.router.navigate(['/lobby']));
-    // Temporary: log errors until the landing has somewhere to show them.
-    this.socket.on('error').pipe(takeUntilDestroyed()).subscribe((m) => console.log('error', m));
+    this.socket.on('joined').pipe(takeUntilDestroyed()).subscribe(() => this.router.navigate(['/pick']));
+    this.socket.on('error').pipe(takeUntilDestroyed()).subscribe((m) => this.error.set(m.message));
   }
 
-  protected async create() {
-    await this.socket.connect();
-    this.socket.send({ type: 'create_room', name: this.name() });
+  protected create() {
+    this.send({ type: 'create_room', name: this.name() });
   }
 
-  protected async join() {
-    await this.socket.connect();
-    this.socket.send({ type: 'join_room', code: this.code(), name: this.name() });
+  protected join() {
+    this.send({ type: 'join_room', code: this.code(), name: this.name() });
+  }
+
+  // Connect if needed, then send. A new attempt clears the old error.
+  private async send(msg: ClientMessage) {
+    this.error.set(null);
+    try {
+      await this.socket.connect();
+    } catch {
+      this.error.set('Could not reach the server.');
+      return;
+    }
+    this.socket.send(msg);
   }
 }

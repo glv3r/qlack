@@ -13,6 +13,10 @@
   --line-on-fg: var(--color-q-ink);
   --shadow-color: var(--color-q-ink);
   --accent: var(--color-q-lime);
+  /* Taken avatar tiles (loud only, so quiet doesn't remap them). */
+  --taken: var(--color-q-taken);
+  --avatar-off: var(--color-q-avatar-off);
+  --line-dashed: var(--color-q-line-dashed);
 }
 
 [data-register="quiet"] {
@@ -40,6 +44,9 @@
   --color-line: var(--line);
   --color-line-on-fg: var(--line-on-fg);
   --color-accent: var(--accent);
+  --color-taken: var(--taken);
+  --color-avatar-off: var(--avatar-off);
+  --color-line-dashed: var(--line-dashed);
   --shadow-hard: 6px 6px 0 var(--shadow-color);
 }
 

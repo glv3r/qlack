@@ -22,5 +22,8 @@
         <button appButton [disabled]="!name().trim() || code().length < 4" (click)="join()">Join</button>
       </div>
     </div>
+
+    <!-- Always in the page so screen readers announce new text; empty when there's no error. -->
+    <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
   </div>
 </main>
