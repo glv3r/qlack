@@ -1,0 +1,226 @@
+/* Qlack — generated from tokens.json */
+:root, [data-theme="qlack"] {
+  --q-ink: #141310; /* Warm near-black. All text, outlines and hard shadows on loud screens; fill of the primary button. 16:1 on q-paper, 18:1 on q-card, at least 8.5:1 on every player colour. */
+  --q-paper: #f3efe6; /* Page background of every loud screen (landing, setup, lobby, results). Text on it is q-ink. */
+  --q-card: #fffdf8; /* Card, input and secondary-button fill on loud screens; keycap fill inside a coloured row; counter digit boxes on the race. */
+  --q-desk: #dcd7cc; /* The table the 1440×900 frames sit on in design files. Not used inside the product. */
+  --q-sunk: #e9e4d9; /* Sunken panels on loud screens (light StatusPanel). q-ink text 14.6:1. */
+  --q-taken: #e6e1d6; /* Fill of an avatar tile someone else has taken. */
+  --q-ink-2: #3a372f; /* Secondary body copy on q-paper, q-card and player colours (ModeCard description). 10.3:1 on q-paper, 5.5:1 on q-lilac. */
+  --q-ink-3: #5a564d; /* Muted meta on q-paper, q-card and q-sunk (StatusPanel meta, hover on links). 6.4:1 on q-paper. Do not set text in it on pink or lilac (3.4:1). */
+  --q-ink-4: #6b665c; /* Muted labels on q-paper and q-card (5.0 and 5.6:1). Below 4.5:1 on q-taken and every player colour: keep it off them. */
+  --q-ink-5: #7a756b; /* Empty-seat label in the lobby, 16px on q-paper. Source value: 4.0:1 on q-paper, under the 4.5:1 floor for small text; flagged. */
+  --q-ink-6: #8e897e; /* Placeholder text and a taken avatar's struck-through label. Source value: 3.0:1 on q-paper, 2.7:1 on q-taken; flagged. Never for content a racer must read. */
+  --q-line-dashed: #a8a398; /* 3px dashed outline of empty seats and taken avatar tiles. A decorative edge, not a control border. */
+  --q-line-off: #b5b0a5; /* Border of a disabled Pill. */
+  --q-avatar-off: #cfcac0; /* Keycap fill for a taken avatar. */
+  --q-lime: #c6f432; /* Player colour 1 and the brand accent: wordmark bar, primary-button shadow, your caret, your counter shadow, selected cards. Text on it is q-ink (14.5:1). */
+  --q-pink: #ff8fb8; /* Player colour 2; countdown beat 2. Text on it is q-ink (8.7:1). */
+  --q-sky: #6cc6ff; /* Player colour 3; countdown beat 1; the Join button. Text on it is q-ink (9.9:1). */
+  --q-lilac: #b9a2ff; /* Player colour 4; countdown beat 3. Text on it is q-ink (8.6:1). */
+  --q-orange: #ffb25b; /* Player colour 5. Text on it is q-ink (10.4:1). */
+  --q-night: #151410; /* The race surface and the start of the results reveal. Text on it: q-night-fg family. */
+  --q-night-card: #1d1b16; /* Cards on the night surface: Standings, StatusPanel, the progress rail, hidden result rows. */
+  --q-night-fg: #e8e3d6; /* Typed passage text and primary text on q-night and q-night-card (14.4 / 13.4:1); outlines of night cards. */
+  --q-night-fg-2: #a8a397; /* Body copy on night cards (Reconnecting… explanation). 6.8:1 on q-night-card. */
+  --q-night-fg-3: #8c877c; /* Small labels on q-night and q-night-card: /96 total, room meta, rail start/finish, net wpm. 5.2 / 4.8:1. Also the grey that every avatar and caret turns while disconnected. */
+  --q-night-fg-4: #6e6a60; /* Untyped passage words (32px, so 3:1 applies: 3.4:1 on q-night). Too faint for small labels; the v1 frames used it at 10–13px, which fails, so race v2 moved those labels to q-night-fg-3. */
+  --q-night-fg-5: #4a463e; /* Ghost elements only: the dashed ? box and empty name bar of a hidden result row, the faded night wordmark. 2.0:1, never text a racer needs. */
+  --q-night-line: #3a372f; /* 2px rules inside night cards; the 10% tick marks on the progress rail. */
+  --q-night-hair: #2c2a24; /* 1.5px row dividers inside Standings; the name placeholder bar on hidden result rows. */
+  --q-night-edge: #3e3a32; /* Border of a hidden (not yet flipped) result row. */
+  --q-night-shadow: #4a463e; /* Hard offset shadow colour for every card on the night surface. */
+  --q-night-deep: #0a0907; /* Deeper shadow under hidden result rows during the reveal. */
+  --q-error: #c9645a; /* A wrong letter in the passage and the underline of a word that holds one. Muted on purpose, never bright red. 4.8:1 on q-night. Night only: 3.4:1 on q-paper. */
+  --surface-page: var(--q-paper); /* Alias. Loud-screen page background. */
+  --surface-card: var(--q-card); /* Alias. Loud-screen card fill. */
+  --surface-sunk: var(--q-sunk); /* Alias. Sunken panel fill. */
+  --surface-race: var(--q-night); /* Alias. The race surface. */
+  --surface-race-card: var(--q-night-card); /* Alias. Cards on the race surface. */
+  --text-body: var(--q-ink); /* Alias. Text on loud screens. */
+  --text-secondary: var(--q-ink-2); /* Alias. Secondary text on loud screens. */
+  --text-muted: var(--q-ink-4); /* Alias. Muted labels on q-paper and q-card only. */
+  --text-placeholder: var(--q-ink-6); /* Alias. Input placeholder (3.0:1, flagged on q-ink-6). */
+  --text-on-ink: var(--q-paper); /* Alias. Text on a q-ink fill (primary button, solid tag). 16:1. */
+  --text-race-typed: var(--q-night-fg); /* Alias. Typed passage text. */
+  --text-race-untyped: var(--q-night-fg-4); /* Alias. Untyped passage words, 32px only. */
+  --text-race-error: var(--q-error); /* Alias. Wrong letters in the passage. */
+  --border-strong: var(--q-ink); /* Alias. Every outline on loud screens. */
+  --border-race: var(--q-night-fg); /* Alias. Outlines on the race surface. */
+  --accent: var(--q-lime); /* Alias. The one brand accent. */
+  --shadow-xs: 4px 4px 0 #141310; /* Small buttons, stickers, focused input. */
+  --shadow-sm: 5px 5px 0 #141310; /* Medium buttons. */
+  --shadow-md: 6px 6px 0 #141310; /* Large buttons, lobby rows, result rows. */
+  --shadow-lg: 7px 7px 0 #141310; /* XL buttons; a selected avatar tile. */
+  --shadow-selected: 8px 8px 0 #141310; /* A selected card, lifted 4px up-left. */
+  --shadow-card: 10px 10px 0 #141310; /* The raised card (create-room CTA card). */
+  --shadow-hero: 14px 14px 0 #141310; /* Hero cards: room code, winner. */
+  --shadow-cta: 6px 6px 0 #c6f432, 6px 6px 0 3px #141310; /* The primary button: lime offset ringed in ink. Once per screen. */
+  --shadow-cta-xl: 7px 7px 0 #c6f432, 7px 7px 0 3px #141310; /* The XL primary button (Start race, Rematch). */
+  --shadow-keycap: 0 5px 0 #141310; /* Keycaps: a straight-down drop. */
+  --shadow-counter: 5px 5px 0 #c6f432; /* Your word counter digits on the race. Lime because the number is yours. */
+  --shadow-night: 6px 6px 0 #4a463e; /* Every card on the night surface. */
+  --shadow-night-row: 8px 8px 0 #0a0907; /* Hidden result rows during the reveal. */
+  --shadow-revealed: 8px 8px 0 #f3efe6; /* A result row the moment it flips face up on the dark reveal. */
+}
+:root {
+  --space-1: 6px; /* Tag padding, tight gaps. */
+  --space-2: 10px; /* Gap between counter digits; gap in pill rows. */
+  --space-3: 14px; /* Gap inside rows and status panels. */
+  --space-4: 16px; /* Gap in card stacks and between header items. */
+  --space-5: 18px; /* Row side padding. */
+  --space-6: 22px; /* Result-row side padding (md). */
+  --space-7: 24px; /* Grid gap of the avatar picker; label-to-field gap. */
+  --space-8: 28px; /* Mode card padding. */
+  --space-9: 36px; /* Winner card top padding. */
+  --space-10: 40px; /* Default card padding; race rail bottom offset. */
+  --space-11: 44px; /* Hero card padding. */
+  --space-12: 56px; /* Section gap on loud screens. */
+  --space-13: 64px; /* Same as race-gutter. */
+  --space-14: 72px; /* Same as page-gutter. */
+  --page-gutter: 72px; /* Left and right gutter of every loud screen at 1440 wide. */
+  --race-gutter: 64px; /* Left and right gutter of the race screen. */
+  --frame-w: 1440px; /* Design frame width. Desktop web only. */
+  --frame-h: 900px; /* Design frame height. */
+  --passage-w: 1152px; /* Race word field width: 60 characters of Roboto Mono 32px. Race v1 used a 960px DM Mono block. */
+  --radius-tag: 6px; /* Tags. */
+  --radius-rail: 8px; /* The progress rail. */
+  --radius-input: 10px; /* Inputs, small buttons, counter digits. */
+  --radius-button: 12px; /* Buttons, night cards. */
+  --radius-row: 14px; /* Lobby and result rows, avatar tiles. */
+  --radius-card: 16px; /* Cards and mode cards. */
+  --radius-hero: 20px; /* Hero cards: room code, winner. */
+  --radius-pill: 999px; /* Pills and pill stickers. */
+  --border-hair: 2px; /* Dividers and tags. */
+  --border-chip: 2.5px; /* Pills. */
+  --border-base: 3px; /* Default outline: buttons, inputs, cards, rows. */
+  --border-hero: 4px; /* Hero cards. */
+  --border-stamp: 5px; /* The You won stamp. */
+  --tilt-sticker: 5deg; /* Pill stickers (5° to 9°). */
+  --tilt-word: -2deg; /* The one highlighted word in a headline. */
+  --tilt-winner: -1.5deg; /* The winner card. */
+  --tilt-countdown: -4deg; /* The countdown numeral. */
+  --tilt-stamp: -12deg; /* The You won stamp. */
+  --font-sans: "Familjen Grotesk", sans-serif;
+  --font-mono: "DM Mono", monospace;
+  --font-race: "Roboto Mono", monospace;
+  --text-hero: 700 96px/0.92 var(--font-sans); /* Landing headline only. */
+  --text-h1: 700 88px/0.95 var(--font-sans); /* Screen headline on setup, lobby and results. Ends with a period. */
+  --text-result: 700 104px/1.4 var(--font-sans); /* The results headline. */
+  --text-h2: 700 40px/1.4 var(--font-sans); /* Mode card titles, section heads. */
+  --text-h3: 700 32px/1.4 var(--font-sans); /* Panel titles, frame labels. */
+  --text-name: 700 30px/1.4 var(--font-sans); /* A racer's name in a lobby row. Always lowercase as typed. */
+  --text-lead: 400 24px/1.4 var(--font-sans); /* Intro line under a headline. */
+  --text-label: 400 13px/1.4 var(--font-mono); /* Field and panel labels. Always uppercase. */
+  --text-mono: 400 16px/1.4 var(--font-mono); /* Links, pills, meta. */
+  --text-mono-sm: 400 14px/1.4 var(--font-mono); /* Small meta and tags. */
+  --text-code: 400 22px/1.4 var(--font-mono); /* The room-code input. */
+  --text-roomcode: 500 132px/0.9 var(--font-mono); /* Room code inside a compact card. */
+  --text-roomcode-hero: 500 260px/0.85 var(--font-mono); /* Room code on the hero card, readable across a room. */
+  --text-passage: 400 32px/52px var(--font-race); /* The race word field. Roboto Mono, the Monkeytype face; one-character gaps between words; 52px pitch. */
+}
+.hero {
+  font-family: var(--font-sans);
+  font-size: 96px;
+  line-height: 0.92;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.h1 {
+  font-family: var(--font-sans);
+  font-size: 88px;
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.result {
+  font-family: var(--font-sans);
+  font-size: 104px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.h2 {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.h3 {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.name {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.mono-sm {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+}
+.roomcode {
+  font-family: var(--font-mono);
+  font-size: 132px;
+  line-height: 0.9;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.roomcode-hero {
+  font-family: var(--font-mono);
+  font-size: 260px;
+  line-height: 0.85;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.passage {
+  font-family: var(--font-race);
+  font-size: 32px;
+  line-height: 52px;
+  font-weight: 400;
+  letter-spacing: 0px;
+}

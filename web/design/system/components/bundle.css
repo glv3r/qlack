@@ -1,0 +1,16 @@
+/* Qlack component stylesheet. Token values live in tokens.json; only what tokens.json cannot hold is here. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Familjen+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400&display=swap');
+
+:root {
+  /* Motion (no token family for it) */
+  --motion-press: 80ms;
+  --motion-countdown-beat: 1000ms;
+  --motion-reveal-gap: 800ms;
+}
+
+body { font-family: var(--font-sans); color: var(--q-ink); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid var(--q-ink); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-press: 0ms; }
+}
