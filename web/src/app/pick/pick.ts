@@ -50,7 +50,7 @@ export class Pick {
   constructor() {
     // Re-runs whenever a signal it reads changes.
     effect(() => {
-      if (!this.room.code()) this.router.navigate(['/']); // not in a room (e.g. after a refresh, until rejoin exists)
+      if (!this.room.code() && !this.room.rejoining()) this.router.navigate(['/']); // not in a room
       else if (this.mine()) {
         localStorage.setItem(LAST_AVATAR_KEY, this.mine()!);
         this.router.navigate(['/lobby']);

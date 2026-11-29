@@ -20,6 +20,8 @@ export class Room {
   readonly you = signal<string | null>(null);
   readonly hostId = signal<string | null>(null);
   readonly players = signal<PlayerInfo[]>([]);
+  // True between sending a rejoin and the server's answer, so pages don't redirect meanwhile.
+  readonly rejoining = signal(false);
 
   // Player id → colour. Recomputed whenever players changes.
   readonly colors = computed(
@@ -29,6 +31,7 @@ export class Room {
   constructor() {
     // A root service lives as long as the app, so these never need unsubscribing.
     this.socket.on('joined').subscribe((m) => {
+      this.rejoining.set(false);
       this.code.set(m.code);
       this.you.set(m.you);
       this.hostId.set(m.hostId);
@@ -44,9 +47,31 @@ export class Room {
     });
 
     this.socket.on('room_closed').subscribe(() => this.leave());
+
+    // A rejoin the server refused ("Invalid session", "room not found"): the seat is gone, so forget it.
+    this.socket.on('error').subscribe(() => {
+      if (this.rejoining()) {
+        this.rejoining.set(false);
+        this.leave();
+      }
+    });
   }
 
-  // The saved session, if any. Rejoining with it comes in a later step.
+  // After a refresh: reclaim your seat with the saved token. The server answers with joined.
+  async rejoin() {
+    const s = this.savedSession();
+    if (!s) return;
+    this.rejoining.set(true);
+    try {
+      await this.socket.connect();
+    } catch {
+      this.rejoining.set(false); // server unreachable: keep the session, pages send you to /
+      return;
+    }
+    this.socket.send({ type: 'join_room', code: s.code, token: s.token, name: s.name });
+  }
+
+  // The saved session, if any.
   savedSession(): Session | null {
     const raw = sessionStorage.getItem(SESSION_KEY);
     return raw ? JSON.parse(raw) : null;

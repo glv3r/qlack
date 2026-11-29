@@ -17,17 +17,19 @@ Daniel is learning by building, in very small steps.
 
 ## Where things stand
 - **Phase 0–1 done:** engine (GLO-231), seeded words (GLO-232), rooms (GLO-233), clock sync (GLO-234), race loop (GLO-235), reconnection (GLO-236). The server is authoritative.
-- **Phase 2 started:** GLO-237 done. Angular 22 + Tailwind v4 in `web/` (branch `web`), tokens, semantic layer, fonts, primitives (Card, Button, Pill, Avatar) and the `/sheet` route.
-- **Next:** the next ticket in Linear.
+- **Phase 2:** GLO-237 done (Angular 22 + Tailwind v4 in `web/`, tokens, semantic layer, primitives, `/sheet`). GLO-238 done: `Socket` + `Room` services, landing `/`, avatar picker `/pick` (keycap faces + AvatarTile ported from the design source), rejoin on refresh, bare `/lobby`.
+- **Now:** GLO-239 (lobby + countdown), In Progress. The host picks the mode in the lobby (sent with `start`).
 - **Carried forward:**
   - quiet cards use `radius-card` (16px); the design wants `radius-button` (12px) on night cards. Add when the race screen needs it.
-  - Avatar `size` input (picker 168px, rail 16px). Add when the first screen needs it.
-  - reconnect UX: up to 3 attempts in 8 s, "Reconnecting…" frozen input, real Wi-Fi test
+  - player colours are by join order (`Room.colors`) and shift when someone leaves; the server should assign one per player
+  - friendlier server error copy; pick-then-continue vs straight to lobby; refreshing on `/` with a live session rejoins the room
+  - diff `web/design/system/tokens.json` + `README.md` against the older copies in `web/design/`
+  - reconnect UX: up to 3 attempts in 8 s, "Reconnecting…" frozen input, real Wi-Fi test (a dropped socket without a refresh isn't handled in `web/` yet)
   - decide whether `start` is refused while a lobby player is disconnected
   - server refactor: `requireRoom(ws)` and `newPlayer(ws, name)` helpers; remove temporary logs
 
 ## Design system
-The source of truth is `web/design/tokens.json` and `web/design/README.md` (exported from Claude Design). Read the README before any UI step. Key rules:
+The source of truth is `web/design/tokens.json` and `web/design/README.md` (exported from Claude Design). Read the README before any UI step. Component source (React JSX, per-component READMEs, `bundle.js`) is in `web/design/system/components/`: port from the JSX, and compare against the design's own render when in doubt. Key rules:
 - **Loud vs quiet.** Loud (landing, lobby, results): `q-paper`, ink outlines, hard offset shadows, player colours. Quiet (race): `q-night` surface. Never mix them on one surface.
 - **Every colour is a CSS variable.** No hardcoded colours in components.
 - **Fonts:** Familjen Grotesk (display/body), DM Mono (labels, numbers, codes), Roboto Mono (race word field only).

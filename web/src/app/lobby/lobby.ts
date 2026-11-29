@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Room } from '../net/room';
 
 // The lobby at /lobby. Bare for now: it only proves the Room service carries state across pages.
@@ -21,4 +22,12 @@ import { Room } from '../net/room';
 })
 export class Lobby {
   protected readonly room = inject(Room);
+
+  constructor() {
+    // Not in a room and not rejoining one: nothing to show here.
+    const router = inject(Router);
+    effect(() => {
+      if (!this.room.code() && !this.room.rejoining()) router.navigate(['/']);
+    });
+  }
 }
