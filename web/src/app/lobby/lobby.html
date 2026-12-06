@@ -1,0 +1,87 @@
+<!-- From the design's "03 Lobby" (ui_kits/qlack-web/Lobby.jsx). One screen, no page scroll:
+     the header, then the code to share on the left and who's in on the right, filling the rest. -->
+<div class="h-dvh min-h-[720px] flex flex-col">
+  <app-header>
+    <!-- Only the host knows the mode until the countdown, so only the host sees it here. -->
+    @if (isHost()) {
+      <app-pill>{{ modeLabel() }}</app-pill>
+    }
+  </app-header>
+
+  <!-- 780 : 452 at 1440 wide, as in the design; both columns grow with the screen.
+       One row filling the space under the header. Each column is centred in it on its own:
+       the card at most 640px tall (the design's is 620), the racers 640px or taller if they need it.
+       On a short screen both shrink, and a full list scrolls inside rather than the page. -->
+  <main
+    class="flex-1 min-h-0 grid grid-cols-[minmax(0,780fr)_minmax(0,452fr)] grid-rows-[minmax(0,1fr)]
+           gap-[64px] px-page-gutter py-[40px]"
+  >
+    <app-room-code class="self-center h-full max-h-[640px]" [code]="room.code() ?? ''">
+      <span
+        class="absolute -top-[26px] right-[44px] px-[22px] py-[10px] whitespace-nowrap rotate-5
+               bg-q-pink text-q-ink border-3 border-q-ink rounded-pill shadow-xs text-[21px] font-bold"
+      >drop it in the group chat</span>
+    </app-room-code>
+
+    <!-- At least as tall as the card, so a small room lines up with it; taller for a big room. -->
+    <section class="self-center min-h-[min(100%,640px)] max-h-full flex flex-col gap-4" aria-labelledby="racers">
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 id="racers" class="text-[40px] font-bold tracking-[-0.03em] leading-none">Racers</h2>
+        <span class="font-mono text-[18px]">{{ room.players().length }} / {{ max }}</span>
+      </div>
+
+      <!-- Shrinks and scrolls if a full room doesn't fit, so the button below stays on screen.
+           The padding keeps the row shadows from being clipped by the scroll edge.
+           The scrollbar is hidden (wheel, trackpad and touch still scroll). -->
+      <ul class="min-h-0 overflow-y-auto [scrollbar-width:none] flex flex-col gap-4 pr-[8px] pb-[8px]">
+        @for (p of room.players(); track p.id) {
+          <li>
+            <app-racer-row
+              [name]="p.name"
+              [avatar]="p.avatar"
+              [color]="room.colors().get(p.id) ?? 'lime'"
+              [you]="p.id === room.you()"
+              [host]="p.id === room.hostId()"
+            />
+          </li>
+        }
+        <!-- One dashed row for all the empty seats, from RacerRow's empty variant. -->
+        @if (open() > 0) {
+          <li
+            class="flex-none h-[64px] flex items-center justify-center font-mono text-[16px] text-fg-muted
+                   border-3 border-dashed border-line-dashed rounded-row"
+          >
+            {{ open() }} {{ open() === 1 ? 'seat' : 'seats' }} open
+          </li>
+        }
+      </ul>
+
+      @if (isHost()) {
+        <button appButton variant="primary" size="xl" class="mt-[14px] w-full flex-none" (click)="start()">
+          Start race <span aria-hidden="true">→</span>
+        </button>
+        @if (error()) {
+          <p role="alert" class="flex-none font-mono text-[14px] text-fg">{{ error() }}</p>
+        }
+      } @else {
+        <!-- StatusPanel, light tone: three fading squares and the title.
+             The note wraps under the title when the column is narrow. -->
+        <div
+          role="status"
+          class="mt-[14px] flex-none flex flex-wrap items-center justify-between gap-x-[14px] gap-y-1 px-[18px] py-[14px]
+                 bg-q-sunk text-q-ink border-3 border-q-ink rounded-[14px]"
+        >
+          <span class="flex items-center gap-[14px]">
+            <span class="flex gap-[6px]" aria-hidden="true">
+              <span class="size-[10px] rounded-[2px] bg-q-ink"></span>
+              <span class="size-[10px] rounded-[2px] bg-q-ink opacity-45"></span>
+              <span class="size-[10px] rounded-[2px] bg-q-ink opacity-20"></span>
+            </span>
+            <span class="text-[26px] font-bold tracking-[-0.02em] whitespace-nowrap">Waiting for host</span>
+          </span>
+          <span class="font-mono text-[13px] text-q-ink-3 whitespace-nowrap">the host starts the race</span>
+        </div>
+      }
+    </section>
+  </main>
+</div>

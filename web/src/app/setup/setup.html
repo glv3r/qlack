@@ -1,0 +1,75 @@
+@let m = mode();
+
+<app-header>
+  <!-- You, as a chip: avatar and name. -->
+  <div class="flex items-center gap-[10px] py-[5px] pl-[5px] pr-[18px] bg-surface border-3 border-line rounded-pill">
+    <app-avatar [key]="me()?.avatar ?? '?'" [color]="myColor()" [size]="36" />
+    <span class="text-[19px] font-semibold">{{ me()?.name }}</span>
+  </div>
+</app-header>
+
+<main class="px-page-gutter pt-[4px] pb-[48px]">
+  <h1 class="mt-[14px] mb-[44px] font-bold text-[88px] leading-[0.95] tracking-[-0.04em]">Set up the race.</h1>
+
+  <!-- The modes on the left; your room and the way into the lobby on the right, in a fixed 500px card. -->
+  <div class="grid grid-cols-[minmax(0,1fr)_500px] gap-[56px] items-start">
+    <div class="flex flex-col gap-4">
+      <span id="mode-label" class="font-mono text-[13px] tracking-widest uppercase">Mode</span>
+      <!-- A radio group: one card per mode. A chip picks that mode's option;
+           its click bubbles up to the card, which is already selected, so nothing else changes. -->
+      <div role="radiogroup" aria-labelledby="mode-label" class="grid grid-cols-2 gap-7">
+        <app-mode-card
+          title="Timer"
+          description="Type until the clock runs out. Best net WPM wins."
+          [selected]="m.kind === 'timer'"
+          (choose)="chooseKind('timer')"
+        >
+          @for (d of timerOptions; track d) {
+            <button
+              appPill
+              size="lg"
+              [state]="m.kind !== 'timer' ? 'disabled' : m.duration === d ? 'selected' : 'default'"
+              (click)="mode.set({ kind: 'timer', duration: d })"
+            >
+              {{ d }}s
+            </button>
+          }
+        </app-mode-card>
+
+        <app-mode-card
+          title="Passage"
+          description="Everyone types the same text. Best net WPM wins."
+          [selected]="m.kind === 'passage'"
+          (choose)="chooseKind('passage')"
+        >
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap gap-2">
+              @for (o of passageOptions; track o.words) {
+                <button
+                  appPill
+                  size="lg"
+                  [state]="m.kind !== 'passage' ? 'disabled' : m.words === o.words ? 'selected' : 'default'"
+                  (click)="mode.set({ kind: 'passage', words: o.words })"
+                >
+                  {{ o.label }}
+                </button>
+              }
+            </div>
+            <!-- Hidden, not removed, when Timer is picked, so both cards stay the same height. -->
+            <span class="font-mono text-[14px]" [class.invisible]="m.kind !== 'passage'">
+              about {{ m.kind === 'passage' ? m.words : 50 }} words
+            </span>
+          </div>
+        </app-mode-card>
+      </div>
+    </div>
+
+    <!-- mt lines the card up with the mode cards, below the "Mode" label. -->
+    <app-card class="mt-[31px] flex flex-col gap-6">
+      <app-room-code variant="compact" [code]="room.code() ?? ''" />
+      <button appButton variant="primary" size="lg" class="w-full" (click)="openLobby()">
+        Open lobby <span aria-hidden="true">→</span>
+      </button>
+    </app-card>
+  </div>
+</main>

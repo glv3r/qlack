@@ -1,3 +1,46 @@
+# Qlack: how we work
+
+Daniel is learning by building, in very small steps.
+
+## Who writes the code
+- **UI (`web/`): you write the code.** Daniel follows along, checks each step and steers.
+- **Engine and server (`engine/`, `server/`): Daniel writes the code.** You explain, give pseudocode and review. Write real code there only when he explicitly asks.
+
+## Collaboration rules
+- **Tiny steps, one at a time.** Each step is one small, focused change (one file, one component, one concept). Introduce something only when the current step needs it. Never batch several steps together.
+- **Before each step,** say in a line or two what you're about to build and why.
+- **After each step, stop.** Briefly explain what you wrote and the key idea behind it, give Daniel a check he can run or see (a command, a page, what he should expect), and wait for him before moving on.
+- **Ask him a question** when a concept is worth working out himself, then confirm or correct.
+- **Be brief.** Short answers; elaborate only when needed.
+- Use **bun** only (not npm). The repo is a Bun workspace: `engine/`, `server/`, `web/`.
+- Track work in Linear (team "Glover's Projects", project Qlack). Close each ticket with a summary comment and carry deferred items into the next one.
+
+## Where things stand
+- **Phase 0–1 done:** engine (GLO-231), seeded words (GLO-232), rooms (GLO-233), clock sync (GLO-234), race loop (GLO-235), reconnection (GLO-236). The server is authoritative.
+- **Phase 2:** GLO-237 done (Angular 22 + Tailwind v4 in `web/`, tokens, semantic layer, primitives, `/sheet`). GLO-238 done: `Socket` + `Room` services, landing `/`, avatar picker `/pick` (keycap faces + AvatarTile ported from the design source), rejoin on refresh, bare `/lobby`.
+- GLO-239 done: host-only `/setup` (mode in `Room.mode`, sent with `start`), `/lobby` (hero code card, racer rows, Start / Waiting for host), `/countdown` (beats from `startAt - Date.now()`, CountdownNumeral, CountdownSteps in the Header centre slot, racers row).
+- **Now:** GLO-240 (race screen), In Progress. `/countdown` shows a placeholder "go" at 0 until the race screen takes over.
+- **Carried forward:** the list is in GLO-240's description (refresh mid-race, waiting-for-host loop, reconnect UX, server `leave_room` and colours, `/r/:code`, and more).
+- Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
+
+## Design system
+The source of truth is `web/design/tokens.json` and `web/design/README.md` (exported from Claude Design). Read the README before any UI step. Component source (React JSX, per-component READMEs, `bundle.js`) is in `web/design/system/components/`: port from the JSX, and compare against the design's own render when in doubt. Key rules:
+- **Loud vs quiet.** Loud (landing, lobby, results): `q-paper`, ink outlines, hard offset shadows, player colours. Quiet (race): `q-night` surface. Never mix them on one surface.
+- **Every colour is a CSS variable.** No hardcoded colours in components.
+- **Fonts:** Familjen Grotesk (display/body), DM Mono (labels, numbers, codes), Roboto Mono (race word field only).
+- **Shadows** are hard, with no blur. Radii grow with element size.
+- **Player palette:** 8 colours, one per racer (added `q-mint`, `q-sun`, `q-magenta` in GLO-237).
+- **Styling:** Tailwind v4. Tokens live in `web/src/styles/tokens.css` (`@theme`, Tailwind defaults cleared); roles in `semantic.css` (`bg-surface`, `text-fg`, `border-line`…). Components use the roles; player colours use `playerFill` from `ui/player-color.ts`.
+- **Tooling:** Angular CLI needs Node ≥ 22.22 (nvm default is 22). Bun installs; Node runs `ng`.
+
+## GLO-237 plan (done)
+1. Scaffold Angular in `web/` (CSS, routing, no SSR). Add `web` to the workspaces and `@qlack/engine: workspace:*`.
+2. Tokens as CSS variables, plus a semantic layer (`--surface`, `--fg`, `--line`…) that `[data-register="quiet"]` remaps, so one component works in both registers.
+3. Fonts.
+4. Primitives, one per step: Card, Button (with the CTA shadow), Pill/chip, keycap avatar slot.
+5. A `/sheet` route that renders every primitive in both registers.
+
+**Exit:** the sheet renders all primitives in both registers, with no hardcoded colours anywhere.
 
 Default to using Bun instead of Node.js.
 

@@ -1,0 +1,123 @@
+<div class="grid grid-cols-2 min-h-screen">
+  @for (register of registers; track register) {
+    <section [attr.data-register]="register" class="flex flex-col gap-10 p-page-gutter">
+      <h2 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">{{ register }}</h2>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Card</h3>
+        <app-card>Everyone types the same text. Best net WPM wins.</app-card>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Button</h3>
+        <div class="flex gap-7">
+          <button appButton variant="primary">Create room →</button>
+          <button appButton>Join</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Input</h3>
+        <div class="flex gap-7">
+          <label class="flex flex-col gap-2 flex-1">
+            <span class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-2">Your name</span>
+            <input appInput placeholder="sam" />
+          </label>
+          <label class="flex flex-col gap-2 w-[160px]">
+            <span class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-2">Room code</span>
+            <input appInput variant="code" placeholder="Q7KX" maxlength="4" />
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Pill</h3>
+        <div class="flex flex-wrap gap-2">
+          <app-pill>Passage · medium</app-pill>
+          @for (p of players; track p.name) {
+            <app-pill [color]="p.color">{{ p.name }}</app-pill>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Tag</h3>
+        <div class="flex items-center gap-3">
+          <app-tag>you</app-tag>
+          <app-tag variant="solid">host</app-tag>
+          <app-tag variant="accent">just made</app-tag>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Avatar</h3>
+        <div class="flex flex-wrap gap-4">
+          <app-avatar key="esc" />
+          @for (p of players; track p.name) {
+            <app-avatar [key]="p.key" [color]="p.color" />
+          }
+        </div>
+        <div class="flex items-end gap-7">
+          <app-avatar key="enter" color="lime" [size]="100" />
+          <app-avatar key="enter" color="lime" />
+          <app-avatar key="enter" color="lime" [size]="16" />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">AvatarTile</h3>
+        <div class="grid grid-cols-[repeat(3,168px)] gap-7 pt-4 pl-3">
+          <button appAvatarTile key="fn" state="selected" color="orange"></button>
+          <button appAvatarTile key="caps" state="taken" owner="priya" ownerColor="pink"></button>
+          <button appAvatarTile key="tab"></button>
+        </div>
+      </div>
+
+      <!-- Loud only: the design never puts the lime hero on night. -->
+      @if (register === 'loud') {
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">RoomCode</h3>
+          <!-- The card fills its parent, so the sheet gives it the design's 620px. -->
+          <div class="h-[620px]"><app-room-code code="Q7KX" /></div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">ModeCard</h3>
+          <div class="grid grid-cols-2 gap-7 pt-2 pl-2">
+            <app-mode-card
+              title="Passage"
+              description="Everyone types the same text. Best net WPM wins."
+              [selected]="sheetMode() === 'passage'"
+              (choose)="sheetMode.set('passage')"
+            >
+              @let p = sheetMode() === 'passage';
+              <button appPill [state]="p ? 'default' : 'disabled'">short</button>
+              <button appPill [state]="p ? 'selected' : 'disabled'">medium</button>
+              <button appPill [state]="p ? 'default' : 'disabled'">long</button>
+            </app-mode-card>
+            <app-mode-card
+              title="Timer"
+              description="Type as much as you can before the clock runs out."
+              [selected]="sheetMode() === 'timer'"
+              (choose)="sheetMode.set('timer')"
+            >
+              @let t = sheetMode() === 'timer';
+              <button appPill [state]="t ? 'default' : 'disabled'">15s</button>
+              <button appPill [state]="t ? 'selected' : 'disabled'">30s</button>
+              <button appPill [state]="t ? 'default' : 'disabled'">60s</button>
+            </app-mode-card>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">RacerRow</h3>
+          <div class="flex flex-col gap-3">
+            <app-racer-row name="sam" avatar="enter" color="lime" [you]="true" [host]="true" />
+            <app-racer-row name="priya" avatar="bksp" color="pink" />
+            <app-racer-row name="nadia" color="sky" />
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>

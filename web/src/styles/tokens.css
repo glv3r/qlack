@@ -1,0 +1,125 @@
+/*
+ * Raw design tokens, copied from design/tokens.json.
+ * Inside @theme each token also becomes a Tailwind utility:
+ * --color-q-lime → bg-q-lime, --radius-card → rounded-card, --spacing-10 → p-10.
+ * Tailwind's own defaults are cleared, so only these exist.
+ * Components should prefer the semantic layer (semantic.css) over these.
+ */
+@theme {
+  --color-*: initial;
+  --shadow-*: initial;
+  --radius-*: initial;
+  --spacing-*: initial;
+
+  /* Loud: paper and ink */
+  --color-q-ink: #141310;
+  --color-q-paper: #f3efe6;
+  --color-q-card: #fffdf8;
+  --color-q-sunk: #e9e4d9;
+  --color-q-taken: #e6e1d6;
+  --color-q-ink-2: #3a372f;
+  --color-q-ink-3: #5a564d;
+  --color-q-ink-4: #6b665c;
+  --color-q-ink-5: #7a756b;
+  --color-q-ink-6: #8e897e;
+  --color-q-line-dashed: #a8a398;
+  --color-q-line-off: #b5b0a5;
+  --color-q-avatar-off: #cfcac0;
+
+  /* Player palette, one per racer (lime is also the brand accent) */
+  --color-q-lime: #c6f432;
+  --color-q-pink: #ff8fb8;
+  --color-q-sky: #6cc6ff;
+  --color-q-lilac: #b9a2ff;
+  --color-q-orange: #ffb25b;
+  --color-q-mint: #5fe3b0;
+  --color-q-sun: #ffe14d;
+  --color-q-magenta: #ee7bf5;
+
+  /* Quiet: night */
+  --color-q-night: #151410;
+  --color-q-night-card: #1d1b16;
+  --color-q-night-fg: #e8e3d6;
+  --color-q-night-fg-2: #a8a397;
+  --color-q-night-fg-3: #8c877c;
+  --color-q-night-fg-4: #6e6a60;
+  --color-q-night-fg-5: #4a463e;
+  --color-q-night-line: #3a372f;
+  --color-q-night-hair: #2c2a24;
+  --color-q-night-edge: #3e3a32;
+  --color-q-night-shadow: #4a463e;
+  --color-q-night-deep: #0a0907;
+  --color-q-error: #c9645a;
+
+  /* Spacing */
+  /* Not a design token: zero, so min-h-0 / min-w-0 / inset-0 exist (flex and grid children need them to shrink). */
+  --spacing-0: 0px;
+  --spacing-1: 6px;
+  --spacing-2: 10px;
+  --spacing-3: 14px;
+  --spacing-4: 16px;
+  --spacing-5: 18px;
+  --spacing-6: 22px;
+  --spacing-7: 24px;
+  --spacing-8: 28px;
+  --spacing-9: 36px;
+  --spacing-10: 40px;
+  --spacing-11: 44px;
+  --spacing-12: 56px;
+  --spacing-13: 64px;
+  --spacing-14: 72px;
+  --spacing-page-gutter: 72px;
+  --spacing-race-gutter: 64px;
+  --spacing-frame-w: 1440px;
+  --spacing-frame-h: 900px;
+  --spacing-passage: 1152px;
+
+  /* Radii grow with the element */
+  --radius-tag: 6px;
+  --radius-rail: 8px;
+  --radius-input: 10px;
+  --radius-button: 12px;
+  --radius-row: 14px;
+  --radius-card: 16px;
+  --radius-hero: 20px;
+  --radius-pill: 999px;
+
+  /* Hard shadows: no blur, built from the colour tokens */
+  --shadow-xs: 4px 4px 0 var(--color-q-ink);
+  --shadow-sm: 5px 5px 0 var(--color-q-ink);
+  --shadow-md: 6px 6px 0 var(--color-q-ink);
+  --shadow-lg: 7px 7px 0 var(--color-q-ink);
+  --shadow-selected: 8px 8px 0 var(--color-q-ink);
+  --shadow-card: 10px 10px 0 var(--color-q-ink);
+  --shadow-hero: 14px 14px 0 var(--color-q-ink);
+  --shadow-cta: 6px 6px 0 var(--color-q-lime), 6px 6px 0 3px var(--color-q-ink);
+  --shadow-cta-xl: 7px 7px 0 var(--color-q-lime), 7px 7px 0 3px var(--color-q-ink);
+  --shadow-keycap: 0 5px 0 var(--color-q-ink);
+  --shadow-counter: 5px 5px 0 var(--color-q-lime);
+  --shadow-night: 6px 6px 0 var(--color-q-night-shadow);
+  --shadow-night-row: 8px 8px 0 var(--color-q-night-deep);
+  --shadow-revealed: 8px 8px 0 var(--color-q-paper);
+
+  /* Fonts (loaded in index.html). Tailwind's base styles use --font-sans for the page. */
+  --font-sans: "Familjen Grotesk", sans-serif;
+  --font-mono: "DM Mono", monospace;
+  --font-race: "Roboto Mono", monospace;
+}
+
+/*
+ * Tokens with no Tailwind namespace. Tailwind's border-2/3/4/5 are already
+ * these pixel widths; the variables are for the odd CSS that needs them.
+ */
+:root {
+  --border-hair: 2px;
+  --border-chip: 2.5px;
+  --border-base: 3px;
+  --border-hero: 4px;
+  --border-stamp: 5px;
+
+  --tilt-sticker: 5deg;
+  --tilt-word: -2deg;
+  --tilt-winner: -1.5deg;
+  --tilt-countdown: -4deg;
+  --tilt-stamp: -12deg;
+}

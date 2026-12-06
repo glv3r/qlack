@@ -1,0 +1,63 @@
+/*
+ * Semantic layer. Components use only these, never the raw q-* tokens,
+ * so the same component works in both registers.
+ * Loud is the default; [data-register="quiet"] remaps everything to night.
+ */
+:root {
+  --page: var(--color-q-paper);
+  --surface: var(--color-q-card);
+  --fg: var(--color-q-ink);
+  --fg-2: var(--color-q-ink-2);
+  --fg-muted: var(--color-q-ink-4);
+  --line: var(--color-q-ink);
+  --line-on-fg: var(--color-q-ink);
+  --shadow-color: var(--color-q-ink);
+  --accent: var(--color-q-lime);
+  /* Taken avatar tiles (loud only, so quiet doesn't remap them). */
+  --taken: var(--color-q-taken);
+  --avatar-off: var(--color-q-avatar-off);
+  --line-dashed: var(--color-q-line-dashed);
+  /* Disabled chips, for the mode that isn't chosen (loud only). */
+  --line-off: var(--color-q-line-off);
+  --fg-off: var(--color-q-ink-6);
+}
+
+[data-register="quiet"] {
+  --page: var(--color-q-night);
+  --surface: var(--color-q-night-card);
+  --fg: var(--color-q-night-fg);
+  --fg-2: var(--color-q-night-fg-2);
+  --fg-muted: var(--color-q-night-fg-3);
+  --line: var(--color-q-night-fg);
+  --line-on-fg: var(--color-q-night);
+  --shadow-color: var(--color-q-night-shadow);
+}
+
+/*
+ * Expose the roles as utilities: bg-surface, text-fg, border-line, shadow-hard…
+ * "inline" makes the utility use var(--surface) directly, so it picks up
+ * whichever register the element sits in.
+ */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-line-on-fg: var(--line-on-fg);
+  --color-accent: var(--accent);
+  --color-taken: var(--taken);
+  --color-avatar-off: var(--avatar-off);
+  --color-line-dashed: var(--line-dashed);
+  --color-line-off: var(--line-off);
+  --color-fg-off: var(--fg-off);
+  --shadow-hard: 6px 6px 0 var(--shadow-color);
+}
+
+/* Whatever sets a register also paints its own page and text. */
+body,
+[data-register="quiet"] {
+  background: var(--page);
+  color: var(--fg);
+}

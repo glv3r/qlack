@@ -1,0 +1,52 @@
+<app-header />
+
+<!-- Two columns, from design/.../ui_kits/qlack-web/Landing.jsx: the hero on the left,
+     the form in a fixed 520px card on the right. -->
+<main class="grid grid-cols-[minmax(0,1fr)_520px] gap-[72px] items-center px-page-gutter pt-[48px]">
+  <!-- 543px tall, as in the design: the space under the copy is for the racing-ribbon animation (not built yet). -->
+  <div class="h-[543px]">
+    <h1 class="font-bold text-[96px] leading-[0.92] tracking-[-0.045em]">
+      Type fast.<br />Talk trash.<br />Race
+      <!-- The lime sticker, tilted 2° back: inline-block so it can rotate and take a border. -->
+      <span
+        class="inline-block mt-[14px] px-[16px] pb-[8px] bg-q-lime text-q-ink border-4 border-q-ink rounded-[14px]
+               shadow-lg -rotate-2"
+      >friends.</span>
+    </h1>
+    <p class="mt-[40px] max-w-[520px] text-[24px] leading-[1.4] text-pretty">
+      Private typing races for you and the group chat. No accounts. Pick a name, share a code, go.
+    </p>
+  </div>
+
+  <app-card class="flex flex-col gap-[28px]">
+    <label class="flex flex-col gap-[10px]">
+      <span class="font-mono text-[13px] tracking-widest uppercase">Your name</span>
+      <input appInput id="name" name="name" maxlength="16" [(ngModel)]="name" />
+    </label>
+
+    <button appButton variant="primary" size="lg" class="w-full" [disabled]="!name().trim()" (click)="create()">
+      Create room <span aria-hidden="true">→</span>
+    </button>
+
+    <!-- A rule either side of the label. -->
+    <div class="flex items-center gap-[14px]" aria-hidden="true">
+      <span class="flex-1 h-[2px] bg-line"></span>
+      <span class="font-mono text-[13px] tracking-widest uppercase">or join one</span>
+      <span class="flex-1 h-[2px] bg-line"></span>
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-[14px]">
+      <input appInput variant="code" id="code" name="code" placeholder="Room code" maxlength="4"
+        aria-label="Room code" [(ngModel)]="code" />
+      <button appButton variant="accent" [disabled]="!name().trim() || code().length < 4" (click)="join()">Join</button>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[13px] leading-[1.5] text-fg-muted">
+        Rooms hold up to 8 racers and close when the last one leaves.
+      </p>
+      <!-- Always in the page so screen readers announce new text; empty (and 0px tall) when there's no error. -->
+      <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
+    </div>
+  </app-card>
+</main>
