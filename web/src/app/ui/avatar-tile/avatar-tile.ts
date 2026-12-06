@@ -4,7 +4,7 @@ import { FACES } from '../avatar/face';
 import { PlayerColor, playerFill } from '../player-color';
 
 // A picker tile, from design/system/components/src/game/AvatarTile.jsx.
-// free: card, ink border; the key is card, or your colour when one is passed. selected: your colour on the key, lifted, "you" sticker.
+// free: card, ink border, card key. selected: your colour on the key, lifted, "you" sticker.
 // taken: dashed grey, key at 40%, struck through, owner's name on a sticker in their colour.
 export type TileState = 'free' | 'selected' | 'taken';
 
@@ -31,7 +31,7 @@ const sticker = 'absolute rounded-pill border-3 border-q-ink font-bold leading-t
     <app-avatar
       [key]="key()"
       [size]="100"
-      [color]="state() === 'taken' ? 'off' : (color() ?? (state() === 'selected' ? 'lime' : 'card'))"
+      [color]="state() === 'taken' ? 'off' : state() === 'selected' ? (color() ?? 'lime') : 'card'"
       [class.opacity-40]="state() === 'taken'"
     />
     <span
@@ -67,8 +67,7 @@ const sticker = 'absolute rounded-pill border-3 border-q-ink font-bold leading-t
 export class AvatarTile {
   readonly key = input.required<string>();
   readonly state = input<TileState>('free');
-  // Your colour. Selected tiles always show it; free tiles show it when given
-  // (the picker previews keys in your colour), otherwise they stay card.
+  // Your colour, shown on the key and sticker once the tile is selected. Free keys stay card.
   readonly color = input<PlayerColor>();
   readonly owner = input<string>();
   readonly ownerColor = input<PlayerColor>('lime');

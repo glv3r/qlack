@@ -1,0 +1,43 @@
+<!-- From the design's "04 Countdown". Each beat has its own background (3 lilac, 2 pink, 1 sky),
+     held in --bg-beat so the beat keys can reuse it. -->
+@let n = beat();
+<div class="h-dvh flex flex-col bg-(--bg-beat) text-q-ink" [style.--bg-beat]="background()">
+  <app-header>
+    @if (n > 0) {
+      <app-countdown-steps center [current]="n" />
+    }
+    <app-pill>{{ modeLabel() }}</app-pill>
+  </app-header>
+
+  <!-- A size container, so the numeral can be capped at its height (cqh): full 560px when
+       there's room, smaller on a short screen instead of running into the footer.
+       The tilted glyph is about 0.84 of its font size tall, hence 110cqh. -->
+  <main class="flex-1 min-h-0 grid place-items-center [container-type:size] [--numeral-size:min(560px,110cqh)]">
+    @if (n > 0) {
+      <!-- A @for over just [n], tracked by n: when n changes, Angular removes the old numeral
+           and creates a new one, which replays its slam. -->
+      @for (b of [n]; track b) {
+        <app-countdown-numeral [n]="b" />
+      }
+    } @else {
+      <!-- 0 is where the race screen takes over; it isn't built yet (next ticket). -->
+      <span class="text-[120px] font-bold">go</span>
+    }
+  </main>
+
+  <!-- Who's racing, in join order with their colours. -->
+  <footer class="flex flex-col items-center gap-[26px] pb-[56px]">
+    <span class="text-[44px] font-bold tracking-[-0.03em]">Fingers on home row.</span>
+    <ul class="flex flex-wrap justify-center gap-[22px]">
+      @for (p of room.players(); track p.id) {
+        <li class="flex flex-col items-center gap-[8px]">
+          <app-avatar [key]="p.avatar ?? '?'" [color]="room.colors().get(p.id) ?? 'lime'" [size]="64" />
+          <span class="font-mono text-[14px]">{{ p.name }}</span>
+        </li>
+      }
+    </ul>
+  </footer>
+
+  <!-- The numeral is hidden from screen readers; this says the beat instead. -->
+  <p class="sr-only" aria-live="assertive">{{ n > 0 ? n : 'Go' }}</p>
+</div>

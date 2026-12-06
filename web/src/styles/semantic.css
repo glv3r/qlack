@@ -17,6 +17,9 @@
   --taken: var(--color-q-taken);
   --avatar-off: var(--color-q-avatar-off);
   --line-dashed: var(--color-q-line-dashed);
+  /* Disabled chips, for the mode that isn't chosen (loud only). */
+  --line-off: var(--color-q-line-off);
+  --fg-off: var(--color-q-ink-6);
 }
 
 [data-register="quiet"] {
@@ -47,6 +50,8 @@
   --color-taken: var(--taken);
   --color-avatar-off: var(--avatar-off);
   --color-line-dashed: var(--line-dashed);
+  --color-line-off: var(--line-off);
+  --color-fg-off: var(--fg-off);
   --shadow-hard: 6px 6px 0 var(--shadow-color);
 }
 

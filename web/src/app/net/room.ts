@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { PlayerInfo } from '@qlack/engine';
+import type { PlayerInfo, RaceMode } from '@qlack/engine';
 import { PlayerColor } from '../ui/player-color';
 import { Socket } from './socket';
 
@@ -10,6 +10,12 @@ const PALETTE: PlayerColor[] = ['lime', 'pink', 'sky', 'lilac', 'orange', 'mint'
 export type Session = { code: string; token: string; name: string };
 // sessionStorage, not localStorage: it survives a refresh but is per tab, so two tabs don't share a token.
 const SESSION_KEY = 'qlack.session';
+
+const DEFAULT_MODE: RaceMode = { kind: 'passage', words: 50 };
+
+// The race the server started: its seed (for the words), mode and start time.
+// startAt is already on this device's clock (the server added our offset), so compare it with Date.now().
+export type Race = { seed: number; mode: RaceMode; startAt: number };
 
 // The room you're in, shared by every page. Filled in from the server's messages.
 @Injectable({ providedIn: 'root' })
@@ -22,6 +28,10 @@ export class Room {
   readonly players = signal<PlayerInfo[]>([]);
   // True between sending a rejoin and the server's answer, so pages don't redirect meanwhile.
   readonly rejoining = signal(false);
+  // The race the host picked on /setup, sent with start. Only the host's copy matters.
+  readonly mode = signal<RaceMode>(DEFAULT_MODE);
+  // Set when the server sends countdown; null in the lobby.
+  readonly race = signal<Race | null>(null);
 
   // Player id → colour. Recomputed whenever players changes.
   readonly colors = computed(
@@ -44,6 +54,12 @@ export class Room {
     this.socket.on('lobby_update').subscribe((m) => {
       this.hostId.set(m.hostId);
       this.players.set(m.players);
+    });
+
+    // Sent to everyone, host included, once the server accepts start.
+    this.socket.on('countdown').subscribe((m) => {
+      this.mode.set(m.mode); // guests learn the mode here
+      this.race.set({ seed: m.seed, mode: m.mode, startAt: m.startAt });
     });
 
     this.socket.on('room_closed').subscribe(() => this.leave());
@@ -82,6 +98,8 @@ export class Room {
     this.you.set(null);
     this.hostId.set(null);
     this.players.set([]);
+    this.mode.set(DEFAULT_MODE);
+    this.race.set(null);
     sessionStorage.removeItem(SESSION_KEY);
   }
 }

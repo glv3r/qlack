@@ -6,12 +6,14 @@ import type { ClientMessage } from '@qlack/engine';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
 import { Button } from '../ui/button/button';
+import { Card } from '../ui/card/card';
+import { Header } from '../ui/header/header';
 import { Input } from '../ui/input/input';
 
 // The landing page at /: pick a name, then create a room or join one by code.
 @Component({
   selector: 'app-landing',
-  imports: [Button, FormsModule, Input],
+  imports: [Button, Card, FormsModule, Header, Input],
   templateUrl: './landing.html',
 })
 export class Landing {

@@ -52,6 +52,8 @@
   --color-q-error: #c9645a;
 
   /* Spacing */
+  /* Not a design token: zero, so min-h-0 / min-w-0 / inset-0 exist (flex and grid children need them to shrink). */
+  --spacing-0: 0px;
   --spacing-1: 6px;
   --spacing-2: 10px;
   --spacing-3: 14px;

@@ -41,6 +41,15 @@
       </div>
 
       <div class="flex flex-col gap-4">
+        <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Tag</h3>
+        <div class="flex items-center gap-3">
+          <app-tag>you</app-tag>
+          <app-tag variant="solid">host</app-tag>
+          <app-tag variant="accent">just made</app-tag>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
         <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Avatar</h3>
         <div class="flex flex-wrap gap-4">
           <app-avatar key="esc" />
@@ -63,6 +72,52 @@
           <button appAvatarTile key="tab"></button>
         </div>
       </div>
+
+      <!-- Loud only: the design never puts the lime hero on night. -->
+      @if (register === 'loud') {
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">RoomCode</h3>
+          <!-- The card fills its parent, so the sheet gives it the design's 620px. -->
+          <div class="h-[620px]"><app-room-code code="Q7KX" /></div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">ModeCard</h3>
+          <div class="grid grid-cols-2 gap-7 pt-2 pl-2">
+            <app-mode-card
+              title="Passage"
+              description="Everyone types the same text. Best net WPM wins."
+              [selected]="sheetMode() === 'passage'"
+              (choose)="sheetMode.set('passage')"
+            >
+              @let p = sheetMode() === 'passage';
+              <button appPill [state]="p ? 'default' : 'disabled'">short</button>
+              <button appPill [state]="p ? 'selected' : 'disabled'">medium</button>
+              <button appPill [state]="p ? 'default' : 'disabled'">long</button>
+            </app-mode-card>
+            <app-mode-card
+              title="Timer"
+              description="Type as much as you can before the clock runs out."
+              [selected]="sheetMode() === 'timer'"
+              (choose)="sheetMode.set('timer')"
+            >
+              @let t = sheetMode() === 'timer';
+              <button appPill [state]="t ? 'default' : 'disabled'">15s</button>
+              <button appPill [state]="t ? 'selected' : 'disabled'">30s</button>
+              <button appPill [state]="t ? 'default' : 'disabled'">60s</button>
+            </app-mode-card>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">RacerRow</h3>
+          <div class="flex flex-col gap-3">
+            <app-racer-row name="sam" avatar="enter" color="lime" [you]="true" [host]="true" />
+            <app-racer-row name="priya" avatar="bksp" color="pink" />
+            <app-racer-row name="nadia" color="sky" />
+          </div>
+        </div>
+      }
     </section>
   }
 </div>

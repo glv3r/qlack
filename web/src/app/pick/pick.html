@@ -1,21 +1,40 @@
-<main class="min-h-screen p-page-gutter flex flex-col gap-12">
-  <h1 class="font-bold text-[88px] leading-[0.95] tracking-[-0.04em]">Pick your key.</h1>
+<app-header>
+  <app-pill>{{ isHost() ? 'your room' : 'joining' }} {{ room.code() }}</app-pill>
+</app-header>
+
+<!-- From the design's "01b Avatar picker". -->
+<main class="px-page-gutter">
+  <h1 class="mt-[12px] mb-[10px] font-bold text-[76px] leading-[0.95] tracking-[-0.04em]">Pick a face, {{ myName() }}.</h1>
+  <p class="font-mono text-[17px] text-fg-2">{{ takenLine() }}</p>
 
   <!-- Six 168px columns with a 24px gap, per the design. -->
-  <div class="grid grid-cols-[repeat(6,168px)] gap-7">
+  <div class="mt-[38px] grid grid-cols-[repeat(6,168px)] gap-7">
     @for (a of avatars; track a) {
       @let owner = owners().get(a);
       <button
         appAvatarTile
         [key]="a"
-        [state]="owner ? 'taken' : a === last ? 'selected' : 'free'"
+        [state]="owner ? 'taken' : a === chosen() ? 'selected' : 'free'"
         [color]="myColor()"
         [owner]="owner?.name"
         [ownerColor]="owner?.color ?? 'lime'"
-        (click)="pick(a)"
+        [attr.aria-pressed]="a === chosen()"
+        (click)="select(a)"
       ></button>
     }
   </div>
 
-  <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
+  <!-- You, as you'll race, and the button that confirms the pick. -->
+  <div class="mt-[40px] flex items-center justify-between">
+    <div class="flex items-center gap-[14px]">
+      <app-avatar [key]="chosen() ?? '?'" [color]="myColor() ?? 'lime'" [size]="60" />
+      <span class="text-[32px] font-bold tracking-[-0.02em]">{{ myName() }}</span>
+      <span class="font-mono text-[14px] text-fg-2">racing in {{ myColor() }}</span>
+    </div>
+    <button appButton variant="primary" size="lg" [disabled]="!chosen() || sending()" (click)="confirm()">
+      {{ isHost() ? 'Set up the race' : 'Join ' + room.code() }} <span aria-hidden="true">→</span>
+    </button>
+  </div>
+
+  <p role="alert" class="mt-4 font-mono text-[16px] text-fg">{{ error() }}</p>
 </main>

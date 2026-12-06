@@ -18,15 +18,10 @@ Daniel is learning by building, in very small steps.
 ## Where things stand
 - **Phase 0–1 done:** engine (GLO-231), seeded words (GLO-232), rooms (GLO-233), clock sync (GLO-234), race loop (GLO-235), reconnection (GLO-236). The server is authoritative.
 - **Phase 2:** GLO-237 done (Angular 22 + Tailwind v4 in `web/`, tokens, semantic layer, primitives, `/sheet`). GLO-238 done: `Socket` + `Room` services, landing `/`, avatar picker `/pick` (keycap faces + AvatarTile ported from the design source), rejoin on refresh, bare `/lobby`.
-- **Now:** GLO-239 (lobby + countdown), In Progress. The host picks the mode in the lobby (sent with `start`).
-- **Carried forward:**
-  - quiet cards use `radius-card` (16px); the design wants `radius-button` (12px) on night cards. Add when the race screen needs it.
-  - player colours are by join order (`Room.colors`) and shift when someone leaves; the server should assign one per player
-  - friendlier server error copy; pick-then-continue vs straight to lobby; refreshing on `/` with a live session rejoins the room
-  - diff `web/design/system/tokens.json` + `README.md` against the older copies in `web/design/`
-  - reconnect UX: up to 3 attempts in 8 s, "Reconnecting…" frozen input, real Wi-Fi test (a dropped socket without a refresh isn't handled in `web/` yet)
-  - decide whether `start` is refused while a lobby player is disconnected
-  - server refactor: `requireRoom(ws)` and `newPlayer(ws, name)` helpers; remove temporary logs
+- GLO-239 done: host-only `/setup` (mode in `Room.mode`, sent with `start`), `/lobby` (hero code card, racer rows, Start / Waiting for host), `/countdown` (beats from `startAt - Date.now()`, CountdownNumeral, CountdownSteps in the Header centre slot, racers row).
+- **Now:** GLO-240 (race screen), In Progress. `/countdown` shows a placeholder "go" at 0 until the race screen takes over.
+- **Carried forward:** the list is in GLO-240's description (refresh mid-race, waiting-for-host loop, reconnect UX, server `leave_room` and colours, `/r/:code`, and more).
+- Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
 
 ## Design system
 The source of truth is `web/design/tokens.json` and `web/design/README.md` (exported from Claude Design). Read the README before any UI step. Component source (React JSX, per-component READMEs, `bundle.js`) is in `web/design/system/components/`: port from the JSX, and compare against the design's own render when in doubt. Key rules:

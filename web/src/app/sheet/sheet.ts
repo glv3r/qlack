@@ -1,20 +1,26 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Avatar } from '../ui/avatar/avatar';
 import { AvatarTile } from '../ui/avatar-tile/avatar-tile';
 import { Button } from '../ui/button/button';
 import { Card } from '../ui/card/card';
 import { Input } from '../ui/input/input';
+import { ModeCard } from '../ui/mode-card/mode-card';
 import { Pill } from '../ui/pill/pill';
+import { RacerRow } from '../ui/racer-row/racer-row';
+import { RoomCode } from '../ui/room-code/room-code';
+import { Tag } from '../ui/tag/tag';
 import { PlayerColor } from '../ui/player-color';
 
 // Every primitive, rendered once per register.
 @Component({
   selector: 'app-sheet',
-  imports: [Avatar, AvatarTile, Button, Card, Input, Pill],
+  imports: [Avatar, AvatarTile, Button, Card, Input, ModeCard, Pill, RacerRow, RoomCode, Tag],
   templateUrl: './sheet.html',
 })
 export class Sheet {
   protected readonly registers = ['loud', 'quiet'];
+  // Which ModeCard is selected on the sheet, so clicking one can be tried.
+  protected readonly sheetMode = signal<'passage' | 'timer'>('passage');
   protected readonly players: { name: string; key: string; color: PlayerColor }[] = [
     { name: 'sam', key: 'enter', color: 'lime' },
     { name: 'priya', key: 'bksp', color: 'pink' },
