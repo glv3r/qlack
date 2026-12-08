@@ -2,8 +2,10 @@ import { Component, input } from '@angular/core';
 
 // A small mono label, from design/system/components/src/core/Tag.jsx.
 // outline: "you". solid: "HOST", ink fill. accent: lime, e.g. "just made".
-// (The design's two night variants are left out until the race needs them.)
-export type TagVariant = 'outline' | 'solid' | 'accent';
+// night: lime, smaller, no border, for "you" on the race's Standings.
+// ready / waiting: a lobby row's state (design 03c). ready is filled card white; waiting is dashed.
+// (The design's night-outline variant is left out until something needs it.)
+export type TagVariant = 'outline' | 'solid' | 'accent' | 'night' | 'ready' | 'waiting';
 
 const classes =
   'inline-flex items-center font-mono leading-[1.3] whitespace-nowrap text-fg rounded-tag ' +
@@ -13,7 +15,12 @@ const classes =
   // The solid tag has no border in the design, and more padding instead.
   'data-[variant=solid]:border-0 data-[variant=solid]:px-[10px] data-[variant=solid]:py-[6px] ' +
   // Text on lime is always ink, in either register (like playerFill).
-  'data-[variant=accent]:bg-accent data-[variant=accent]:text-q-ink data-[variant=accent]:border-q-ink';
+  'data-[variant=accent]:bg-accent data-[variant=accent]:text-q-ink data-[variant=accent]:border-q-ink ' +
+  'data-[variant=night]:text-[11px] data-[variant=night]:font-medium data-[variant=night]:bg-accent ' +
+  'data-[variant=night]:text-q-ink data-[variant=night]:border-0 data-[variant=night]:rounded-[5px] ' +
+  'data-[variant=night]:px-[7px] data-[variant=night]:py-[2px] ' +
+  'data-[variant=ready]:font-medium data-[variant=ready]:bg-q-card data-[variant=ready]:px-[9px] ' +
+  'data-[variant=waiting]:border-dashed data-[variant=waiting]:px-[9px]';
 
 @Component({
   selector: 'app-tag',

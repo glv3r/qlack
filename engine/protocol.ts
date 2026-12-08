@@ -9,6 +9,7 @@ export type ClientMessage =
     | { type: "keys", keys: { key: string, t: number }[] }
     | { type: "rematch" }
     | { type: "pick_avatar", avatar: AvatarKey }
+    | { type: "ready", ready: boolean } 
 
 
 export type ServerMessage = 
@@ -37,5 +38,6 @@ export type AvatarKey = (typeof AVATARS)[number];
 export type PlayerInfo = {
     id: string,
     name: string,
-    avatar?: AvatarKey
+    avatar?: AvatarKey,
+    ready: boolean
 }

@@ -1,0 +1,225 @@
+import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import {
+  applyKey,
+  generateWords,
+  initialState,
+  passageRuleset,
+  timerRuleset,
+  type Keystroke,
+} from '@qlack/engine';
+import { Room } from '../net/room';
+import { Socket } from '../net/socket';
+import { modeLabel } from '../ui/mode-label';
+import { OtherCaret, Passage } from '../ui/passage/passage';
+import { ProgressRail, RailRacer } from '../ui/progress-rail/progress-rail';
+import { Standings } from '../ui/standings/standings';
+import { WordCounter } from '../ui/word-counter/word-counter';
+
+// Keys are sent in batches: one message every 50ms at most, and never more than
+// the server's limit of 50 keys per message.
+const FLUSH_MS = 50;
+const MAX_BATCH = 50;
+
+// The race at /race, from the design's "05 Race" (ui_kits/qlack-web/Race.jsx). Quiet register.
+@Component({
+  selector: 'app-race',
+  imports: [Passage, ProgressRail, Standings, WordCounter],
+  templateUrl: './race.html',
+  // Typing goes to the whole page: there's no input box to focus.
+  host: { '(document:keydown)': 'onKey($event)' },
+})
+export class Race {
+  protected readonly room = inject(Room);
+  private readonly socket = inject(Socket);
+
+  // Keys waiting to be sent, as the server reads them: key " ", "backspace" or one character,
+  // t on this device's clock (Date.now()). The server converts t with our clock offset.
+  private pending: { key: string; t: number }[] = [];
+  private flushTimer?: ReturnType<typeof setTimeout>;
+
+  // The same words as the server: same seed, same count, same generator.
+  // The count copies the server's rule (server/race.ts): the passage length, or 200 for a timer race.
+  protected readonly words = computed(() => {
+    const race = this.room.race();
+    if (!race) return [];
+    return generateWords(race.seed, race.mode.kind === 'passage' ? race.mode.words : 200);
+  });
+
+  // Your race as the engine sees it, run here too so every key shows instantly.
+  // The server runs the same engine on the same keys and has the final say.
+  // linkedSignal: starts from the words, and starts over if they change (a new race).
+  protected readonly state = linkedSignal(() => initialState(this.words()));
+
+  // When your race ends: the passage is done, or the timer ran out.
+  private readonly ruleset = computed(() => {
+    const mode = this.room.race()?.mode;
+    return mode?.kind === 'timer' ? timerRuleset(mode.duration * 1000) : passageRuleset;
+  });
+  private done = false;
+
+  // The current time, refreshed 10 times a second, for the timer.
+  private readonly now = signal(Date.now());
+
+  // Timer races: whole seconds left, counting down from the duration to 0.
+  protected readonly secondsLeft = computed(() => {
+    const race = this.room.race();
+    if (race?.mode.kind !== 'timer') return null;
+    const left = race.mode.duration * 1000 - (this.now() - race.startAt);
+    return Math.max(0, Math.ceil(left / 1000));
+  });
+
+  // Top left: seconds left in a timer race; words done out of the total in a passage race.
+  // A word is done once you've moved past it, plus the last one when you finish.
+  protected readonly counter = computed(() => {
+    const seconds = this.secondsLeft();
+    if (seconds !== null) return { value: seconds, total: undefined };
+    const s = this.state();
+    const finished = passageRuleset.shouldStop(s, 0); // the engine's "last word typed right"
+    // Capped: a space after the last word moves wordIndex past the end.
+    return { value: Math.min(s.wordIndex + (finished ? 1 : 0), s.words.length), total: s.words.length };
+  });
+
+  // Where everyone is, from the server's carets message (every 100ms). Yours is left out:
+  // you see your own caret instantly from the engine, not 100ms late from the server.
+  private readonly carets = signal<{ id: string; wordIndex: number; charIndex: number }[]>([]);
+  protected readonly others = computed<OtherCaret[]>(() =>
+    this.carets()
+      .filter((c) => c.id !== this.room.you())
+      .map((c) => {
+        const player = this.room.players().find((p) => p.id === c.id);
+        return {
+          wordIndex: c.wordIndex,
+          charIndex: c.charIndex,
+          color: this.room.colors().get(c.id) ?? 'lime',
+          avatar: player?.avatar ?? '?',
+        };
+      }),
+  );
+
+  // Live net WPM, fastest first, from the server's standings message (every second).
+  protected readonly standings = signal<{ wpms: number[]; you?: number }>({ wpms: [] });
+
+  // Everyone on the rail. Distance = words done plus how far into the current word,
+  // so avatars glide letter by letter instead of jumping a word at a time.
+  // Yours comes from your own engine state (instant); the others from the carets message.
+  protected readonly rail = computed<RailRacer[]>(() => {
+    const race = this.room.race();
+    const words = this.words();
+    if (!race || words.length === 0) return [];
+    const me = this.state();
+    const you = this.room.you();
+    const distance = (wordIndex: number, charIndex: number) => {
+      const target = words[wordIndex];
+      return target ? wordIndex + Math.min(charIndex / target.length, 1) : words.length;
+    };
+
+    const racers = this.room.players().map((p) => {
+      const caret = this.carets().find((c) => c.id === p.id);
+      const d =
+        p.id === you
+          ? distance(me.wordIndex, me.words[me.wordIndex]?.typed.length ?? 0)
+          : caret
+            ? distance(caret.wordIndex, caret.charIndex)
+            : 0;
+      return { id: p.id, name: p.name, avatar: p.avatar ?? '?', color: this.room.colors().get(p.id) ?? 'lime', d, you: p.id === you };
+    });
+
+    // Passage: the finish line is the last word.
+    // Timer: no finish line, so the leader sits at "time gone" (halfway at 15s of 30s)
+    // and everyone else is placed by their distance compared with the leader's.
+    let scale: (d: number) => number;
+    if (race.mode.kind === 'passage') {
+      scale = (d) => d / words.length;
+    } else {
+      const gone = Math.min((this.now() - race.startAt) / (race.mode.duration * 1000), 1);
+      const lead = Math.max(...racers.map((r) => r.d));
+      scale = (d) => (lead > 0 ? (d / lead) * gone : 0);
+    }
+    return racers.map(({ d, ...r }) => ({ ...r, progress: scale(d) }));
+  });
+
+  // "BR6X · passage · medium"
+  protected readonly meta = computed(() => {
+    const race = this.room.race();
+    return race ? `${this.room.code()} · ${modeLabel(race.mode)}` : '';
+  });
+
+  constructor() {
+    // No race (a refresh, or typing the URL): back to the lobby.
+    const router = inject(Router);
+    effect(() => {
+      if (!this.room.race() && !this.room.rejoining()) router.navigate(['/lobby']);
+    });
+    this.socket.on('carets').pipe(takeUntilDestroyed()).subscribe((m) => this.carets.set(m.carets));
+    this.socket
+      .on('standings')
+      .pipe(takeUntilDestroyed())
+      .subscribe((m) => this.standings.set({ wpms: m.wpms, you: m.you }));
+
+    const tick = setInterval(() => this.now.set(Date.now()), 100);
+    // Leaving mid-race: stop the clock, and send what's left rather than drop it.
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
+      this.flush();
+    });
+    // Time's up in a timer race: send the last keys now, without waiting for another key press.
+    effect(() => {
+      if (this.secondsLeft() === 0 && !this.done) {
+        this.done = true;
+        this.flush();
+      }
+    });
+  }
+
+  protected onKey(e: KeyboardEvent) {
+    const race = this.room.race();
+    if (!race || this.done) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // leave shortcuts alone (⌘R, ⌘L…)
+
+    // One clock reading for both: the engine wants time since the start, the server the raw time.
+    const now = Date.now();
+    const t = now - race.startAt;
+    // Already over at this moment (the timer ran out since the last tick)? Then this key doesn't count.
+    if (this.ruleset().shouldStop(this.state(), t)) {
+      this.done = true;
+      this.flush();
+      return;
+    }
+    const stroke = toKeystroke(e.key, t);
+    if (!stroke) return; // Shift, arrows, F-keys…
+    e.preventDefault(); // so space doesn't scroll and ' doesn't open quick find
+
+    const next = applyKey(this.state(), stroke);
+    this.state.set(next);
+    this.queue(stroke.kind === 'space' ? ' ' : stroke.kind === 'backspace' ? 'backspace' : stroke.char, now);
+    if (this.ruleset().shouldStop(next, t)) {
+      this.done = true;
+      this.flush(); // the last key matters: it's the one that finishes you
+    }
+  }
+
+  // Shows on screen at once; goes to the server with the next batch.
+  private queue(key: string, t: number) {
+    this.pending.push({ key, t });
+    if (this.pending.length >= MAX_BATCH) this.flush();
+    else this.flushTimer ??= setTimeout(() => this.flush(), FLUSH_MS);
+  }
+
+  private flush() {
+    clearTimeout(this.flushTimer);
+    this.flushTimer = undefined;
+    if (this.pending.length === 0) return;
+    this.socket.send({ type: 'keys', keys: this.pending });
+    this.pending = [];
+  }
+}
+
+// A browser key as an engine keystroke, or null for keys the race ignores.
+function toKeystroke(key: string, t: number): Keystroke | null {
+  if (key === ' ') return { kind: 'space', t };
+  if (key === 'Backspace') return { kind: 'backspace', t };
+  if (key.length === 1) return { kind: 'char', char: key, t };
+  return null;
+}

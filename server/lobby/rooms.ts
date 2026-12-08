@@ -37,7 +37,8 @@ export type Player = {
     disconnected?: boolean,
     dnf?: boolean
     graceTimer?: Timer,
-    avatar?: AvatarKey
+    avatar?: AvatarKey,
+    ready: boolean
 }
 
 export type Room = {

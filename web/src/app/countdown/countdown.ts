@@ -45,6 +45,8 @@ export class Countdown {
     const router = inject(Router);
     effect(() => {
       if (!this.room.race() && !this.room.rejoining()) router.navigate(['/lobby']);
+      // startAt reached: cut straight to the race.
+      else if (this.beat() === 0) router.navigate(['/race']);
     });
   }
 }
