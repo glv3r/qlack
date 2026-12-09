@@ -237,7 +237,7 @@ export function endRace(room: Room, code: string){
     const ruleset = room.mode?.kind === "timer" ? timerRuleset(room.mode.duration * 1000) : passageRuleset
     const now = performance.now()
 
-    const rows: { name: string, wpm: number, accuracy: number, dnf: boolean }[]  = []
+    const rows: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean }[]  = []
     
     const words = room.words
     const startAt = room.startAt
@@ -253,7 +253,7 @@ export function endRace(room: Room, code: string){
             (p.finishedAt ?? now - startAt) 
 
         const s = stats(final, elapsed)
-        const row = { name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false }
+        const row = { id: p.id, name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false }
         rows.push(row)
         p.id === room.hostId ? p.ready = true : p.ready = false // Player goes back to not being ready after a race has ended (except the host)
     })

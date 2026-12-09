@@ -15,6 +15,15 @@
       [you]="standings().you"
     />
   }
-  <app-passage [words]="state().words" [current]="state().wordIndex" [others]="others()" />
-  <app-progress-rail class="absolute inset-x-race-gutter bottom-[40px]" [racers]="rail()" />
+  <app-passage [words]="state().words" [current]="state().wordIndex" [others]="others()" [blurred]="offline()" />
+  <app-progress-rail class="absolute inset-x-race-gutter bottom-[40px]" [racers]="rail()" [disconnected]="offline()" />
+  <!-- The connection dropped: say so over the passage, and what the server kept. -->
+  @if (offline()) {
+    <app-status-panel
+      class="absolute left-1/2 top-1/2 -translate-1/2"
+      title="Reconnecting…"
+      body="Your seat is held and every key the server got is kept. Keys you type now won't count."
+      meta="seat held for 8s"
+    />
+  }
 </div>

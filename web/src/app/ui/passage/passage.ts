@@ -49,13 +49,18 @@ const LINE = 52;
     <ng-template #markers let-w let-k="k">
       @for (o of w.others.get(k) ?? []; track $index) {
         <span class="relative inline-block w-0 h-[38px] align-top">
-          <span [class]="otherBar" [attr.data-color]="o.color"></span>
-          <app-avatar class="absolute -left-[8px] -top-[13px] opacity-80" [key]="o.avatar" [color]="o.color" [size]="16" />
+          @if (blurred()) {
+            <span class="absolute -left-px top-[5px] w-[2px] h-[32px] rounded-[1px] bg-q-night-fg-3"></span>
+          } @else {
+            <span [class]="otherBar" [attr.data-color]="o.color"></span>
+            <app-avatar class="absolute -left-[8px] -top-[13px] opacity-80" [key]="o.avatar" [color]="o.color" [size]="16" />
+          }
         </span>
       }
       @if (w.caretAt === k) {
         <span class="relative inline-block w-0 h-[38px] align-top">
-          <span class="absolute -left-[1.5px] top-[3px] w-[3px] h-[36px] rounded-[2px] bg-accent"></span>
+          <span class="absolute -left-[1.5px] top-[3px] w-[3px] h-[36px] rounded-[2px]"
+            [class]="blurred() ? 'bg-q-night-fg-3' : 'bg-accent'"></span>
         </span>
       }
     </ng-template>
@@ -64,7 +69,9 @@ const LINE = 52;
   host: {
     class:
       'block w-passage max-w-full h-[156px] mt-[14px] overflow-hidden ' +
-      'font-race text-[32px] text-q-night-fg-4',
+      'font-race text-[32px] text-q-night-fg-4 transition-[opacity,filter] duration-200 ' +
+      'data-[blurred=true]:opacity-[0.22] data-[blurred=true]:blur-[1.5px]',
+    '[attr.data-blurred]': 'blurred()',
   },
 })
 export class Passage {
@@ -73,6 +80,8 @@ export class Passage {
   readonly current = input(0);
   // Everyone else's carets.
   readonly others = input<OtherCaret[]>([]);
+  // Offline: the field fades and blurs, and every caret goes grey with no tags.
+  readonly blurred = input(false);
 
   protected readonly otherBar = 'absolute -left-px top-[5px] w-[2px] h-[32px] rounded-[1px] opacity-70 ' + playerFill;
 

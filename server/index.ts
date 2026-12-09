@@ -248,7 +248,7 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
     clearTimeout(seat.graceTimer)
     seat.disconnected = false
-    broadcast(roomTopic(code), { type: "player_status", id: seat.id, name: name, status: "back" } )
+    broadcast(roomTopic(code), { type: "player_status", id: seat.id, name: seat.name, status: "back" } )
 
 
     const players = playerMapping(room)

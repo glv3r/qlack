@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { PlayerInfo, RaceMode } from '@qlack/engine';
+import type { PlayerInfo, RaceMode, ServerMessage } from '@qlack/engine';
 import { PlayerColor } from '../ui/player-color';
 import { Socket } from './socket';
 
@@ -17,6 +17,9 @@ const DEFAULT_MODE: RaceMode = { kind: 'passage', words: 50 };
 // startAt is already on this device's clock (the server added our offset), so compare it with Date.now().
 export type Race = { seed: number; mode: RaceMode; startAt: number };
 
+// One row of the server's results: already ranked, finishers first, then DNFs.
+export type ResultRow = Extract<ServerMessage, { type: 'results' }>['results'][number];
+
 // The room you're in, shared by every page. Filled in from the server's messages.
 @Injectable({ providedIn: 'root' })
 export class Room {
@@ -32,6 +35,8 @@ export class Room {
   readonly mode = signal<RaceMode>(DEFAULT_MODE);
   // Set when the server sends countdown; null in the lobby.
   readonly race = signal<Race | null>(null);
+  // Set when the server ends the race; null until then.
+  readonly results = signal<ResultRow[] | null>(null);
 
   // Player id → colour. Recomputed whenever players changes.
   readonly colors = computed(
@@ -60,9 +65,17 @@ export class Room {
     this.socket.on('countdown').subscribe((m) => {
       this.mode.set(m.mode); // guests learn the mode here
       this.race.set({ seed: m.seed, mode: m.mode, startAt: m.startAt });
+      this.results.set(null); // a new race: last one's results no longer apply
     });
 
+    // Sent to everyone when the race ends (timer up, or everyone finished or out).
+    this.socket.on('results').subscribe((m) => this.results.set(m.results));
+
     this.socket.on('room_closed').subscribe(() => this.leave());
+
+    // The connection dropped and came back: the server sees a new socket, so reclaim the seat.
+    // Same as after a refresh, but the race is still in memory, so the race page carries on.
+    this.socket.reconnected.subscribe(() => this.rejoin());
 
     // A rejoin the server refused ("Invalid session", "room not found"): the seat is gone, so forget it.
     this.socket.on('error').subscribe(() => {
@@ -73,7 +86,7 @@ export class Room {
     });
   }
 
-  // After a refresh: reclaim your seat with the saved token. The server answers with joined.
+  // After a refresh or a dropped connection: reclaim your seat with the saved token. The server answers with joined.
   async rejoin() {
     const s = this.savedSession();
     if (!s) return;
@@ -100,6 +113,7 @@ export class Room {
     this.players.set([]);
     this.mode.set(DEFAULT_MODE);
     this.race.set(null);
+    this.results.set(null);
     sessionStorage.removeItem(SESSION_KEY);
   }
 }

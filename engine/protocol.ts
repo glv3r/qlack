@@ -21,7 +21,7 @@ export type ServerMessage =
     | { type: "ping", id: string }
     | { type: "carets", carets: { id: string, wordIndex: number, charIndex: number }[] }
     | { type: "standings", wpms: number[], you?: number }
-    | { type: "results", results: { name: string, wpm: number, accuracy: number, dnf: boolean }[] }
+    | { type: "results", results: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean, rank: number }[] }
     | { type: "player_status", id: string, name: string, status: "disconnected" | "back" | "dnf" }
     
 

@@ -15,6 +15,7 @@ import { modeLabel } from '../ui/mode-label';
 import { OtherCaret, Passage } from '../ui/passage/passage';
 import { ProgressRail, RailRacer } from '../ui/progress-rail/progress-rail';
 import { Standings } from '../ui/standings/standings';
+import { StatusPanel } from '../ui/status-panel/status-panel';
 import { WordCounter } from '../ui/word-counter/word-counter';
 
 // Keys are sent in batches: one message every 50ms at most, and never more than
@@ -25,7 +26,7 @@ const MAX_BATCH = 50;
 // The race at /race, from the design's "05 Race" (ui_kits/qlack-web/Race.jsx). Quiet register.
 @Component({
   selector: 'app-race',
-  imports: [Passage, ProgressRail, Standings, WordCounter],
+  imports: [Passage, ProgressRail, Standings, StatusPanel, WordCounter],
   templateUrl: './race.html',
   // Typing goes to the whole page: there's no input box to focus.
   host: { '(document:keydown)': 'onKey($event)' },
@@ -33,6 +34,9 @@ const MAX_BATCH = 50;
 export class Race {
   protected readonly room = inject(Room);
   private readonly socket = inject(Socket);
+
+  // The connection dropped mid-race. The server holds the seat for 8s (server/index.ts).
+  protected readonly offline = computed(() => !this.socket.connected());
 
   // Keys waiting to be sent, as the server reads them: key " ", "backspace" or one character,
   // t on this device's clock (Date.now()). The server converts t with our clock offset.
@@ -151,6 +155,8 @@ export class Race {
     const router = inject(Router);
     effect(() => {
       if (!this.room.race() && !this.room.rejoining()) router.navigate(['/lobby']);
+      // The server ended the race: everyone goes to the results together.
+      else if (this.room.results()) router.navigate(['/results']);
     });
     this.socket.on('carets').pipe(takeUntilDestroyed()).subscribe((m) => this.carets.set(m.carets));
     this.socket
@@ -176,6 +182,8 @@ export class Race {
   protected onKey(e: KeyboardEvent) {
     const race = this.room.race();
     if (!race || this.done) return;
+    // Offline: the server can't get these keys, so don't move the caret for them either.
+    if (this.offline()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return; // leave shortcuts alone (⌘R, ⌘L…)
 
     // One clock reading for both: the engine wants time since the start, the server the raw time.

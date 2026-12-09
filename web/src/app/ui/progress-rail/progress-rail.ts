@@ -20,7 +20,7 @@ const CHECKS =
   'repeating-conic-gradient(var(--color-q-night-fg) 0 25%, var(--color-q-night-card) 0 50%) 0 0 / 12px 12px';
 
 // The track along the bottom of the race: every racer's avatar rides it, with their name.
-// From design/system/components/src/race/ProgressRail.jsx. (The disconnected look comes in step 10.)
+// From design/system/components/src/race/ProgressRail.jsx. Offline (disconnected): the track at 50%, everyone grey and faded.
 @Component({
   selector: 'app-progress-rail',
   imports: [Avatar],
@@ -29,6 +29,7 @@ const CHECKS =
     <div class="relative h-full">
       <div
         class="absolute inset-x-0 top-[34px] h-[30px] overflow-hidden bg-q-night-card border-3 border-q-night-fg rounded-rail shadow-[5px_5px_0_var(--color-q-night-shadow)]"
+        [class.opacity-50]="disconnected()"
       >
         <div class="absolute inset-0" [style.background]="ticks"></div>
         <div
@@ -51,9 +52,13 @@ const CHECKS =
           class="absolute flex flex-col items-center gap-[8px] transition-[left] duration-300 ease-linear"
           [style.left]="'calc(' + r.progress * 100 + '% - ' + (r.you ? 31 : 26) + 'px)'"
           [style.top.px]="r.you ? 18 : 23"
+          [style.opacity]="disconnected() ? (r.you ? 0.6 : 0.4) : 1"
         >
-          <app-avatar [key]="r.avatar" [color]="r.color" [size]="r.you ? 62 : 52" />
-          <span class="text-[11px] font-medium" [style.color]="'var(--color-q-' + r.color + ')'">
+          <app-avatar [key]="r.avatar" [color]="disconnected() ? 'night' : r.color" [size]="r.you ? 62 : 52" />
+          <span
+            class="text-[11px] font-medium"
+            [style.color]="disconnected() ? 'var(--color-q-night-fg-3)' : 'var(--color-q-' + r.color + ')'"
+          >
             {{ r.you ? 'you' : r.name }}
           </span>
         </div>
@@ -64,6 +69,7 @@ const CHECKS =
 })
 export class ProgressRail {
   readonly racers = input.required<RailRacer[]>();
+  readonly disconnected = input(false);
 
   protected readonly ticks = TICKS;
   protected readonly checks = CHECKS;

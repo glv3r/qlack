@@ -4,6 +4,7 @@ import { Landing } from './landing/landing';
 import { Lobby } from './lobby/lobby';
 import { Pick } from './pick/pick';
 import { Race } from './race/race';
+import { Results } from './results/results';
 import { Setup } from './setup/setup';
 import { Sheet } from './sheet/sheet';
 
@@ -14,5 +15,6 @@ export const routes: Routes = [
   { path: 'lobby', component: Lobby },
   { path: 'countdown', component: Countdown },
   { path: 'race', component: Race },
+  { path: 'results', component: Results },
   { path: 'sheet', component: Sheet },
 ];
