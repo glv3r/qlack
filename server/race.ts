@@ -274,6 +274,7 @@ export function endRace(room: Room, code: string){
 
     }))
 
+    room.results = updatedRows;
     broadcast(roomTopic(code), { type: "results", results: updatedRows })
 }
 
@@ -302,6 +303,7 @@ export function handleRematch(ws: ServerWebSocket<SocketData>, msg: Extract<Clie
     }
 
     room.phase = "lobby"
+    room.results = []
     room.mode = undefined
     room.seed = undefined
     room.startAt = undefined

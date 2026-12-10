@@ -4,8 +4,8 @@ import { Router } from '@angular/router';
 import {
   applyKey,
   generateWords,
-  initialState,
   passageRuleset,
+  replay,
   timerRuleset,
   type Keystroke,
 } from '@qlack/engine';
@@ -35,8 +35,9 @@ export class Race {
   protected readonly room = inject(Room);
   private readonly socket = inject(Socket);
 
-  // The connection dropped mid-race. The server holds the seat for 8s (server/index.ts).
-  protected readonly offline = computed(() => !this.socket.connected());
+  // The connection dropped mid-race (the server holds the seat for 8s, server/index.ts),
+  // or it's back (or the page was refreshed) but the server hasn't sent resume yet.
+  protected readonly offline = computed(() => !this.socket.connected() || this.room.rejoining());
 
   // Keys waiting to be sent, as the server reads them: key " ", "backspace" or one character,
   // t on this device's clock (Date.now()). The server converts t with our clock offset.
@@ -53,8 +54,11 @@ export class Race {
 
   // Your race as the engine sees it, run here too so every key shows instantly.
   // The server runs the same engine on the same keys and has the final say.
-  // linkedSignal: starts from the words, and starts over if they change (a new race).
-  protected readonly state = linkedSignal(() => initialState(this.words()));
+  // linkedSignal: starts from the words plus any keys the server already has (none in a
+  // fresh race, your progress after a rejoin), and starts over if either changes.
+  protected readonly state = linkedSignal(() =>
+    replay(this.words(), this.room.resumeKeys(), this.ruleset()),
+  );
 
   // When your race ends: the passage is done, or the timer ran out.
   private readonly ruleset = computed(() => {

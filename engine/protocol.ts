@@ -1,3 +1,4 @@
+import type { Keystroke } from "./types";
 import type { AVATARS } from "./words";
 
 
@@ -13,8 +14,9 @@ export type ClientMessage =
 
 
 export type ServerMessage = 
-    | { type: "joined", code: string, token: string, you: string, hostId: string, players: PlayerInfo[] }
+    | { type: "joined", code: string, token: string, you: string, hostId: string, players: PlayerInfo[], phase:  "lobby" | "countdown" | "racing" | "results"}
     | { type: "countdown", seed: number, mode: RaceMode, startAt: number }
+    | { type: "resume", keys: Keystroke[] }
     | { type: "lobby_update", hostId: string, players: PlayerInfo[] }
     | { type: "error", message: string }
     | { type: "room_closed" }

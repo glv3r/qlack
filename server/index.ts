@@ -161,7 +161,8 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     phase: "lobby",
     hostId: ws.data.playerId,
     players: new Map<string, Player>(),
-    lastActivity: Date.now()
+    lastActivity: Date.now(),
+    results: []
   };
 
   const token = crypto.randomUUID()
@@ -188,7 +189,7 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
 
   const players = playerMapping(room)
   
-  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players });
+  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players, phase: room.phase });
   startSync(thisPlayer)
 }
 
@@ -252,8 +253,18 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
 
     const players = playerMapping(room)
-    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players })
-    startSync(seat)
+    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase })
+    startSync(seat, () => {
+      // If they have dnf set, let them just wait in the lobby for the results
+      if(seat.dnf) return;
+
+      if (room.phase === "countdown" || room.phase === "racing"){
+        send(ws, { type: "countdown", seed: room.seed!, mode: room.mode!, startAt: room.startAt! + seat.sync!.offset})
+        send(ws, { type: "resume", keys: seat.keystrokes })
+      } else if (room.phase === "results"){
+        send(ws, { type: "results", results: room.results })
+      }
+    })
     return;
 
   }
@@ -290,7 +301,7 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
   const players = playerMapping(room)
 
-  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players });
+  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase });
   publish(ws, roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players })
   startSync(thisPlayer)
 

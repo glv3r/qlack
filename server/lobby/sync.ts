@@ -14,7 +14,7 @@ import { rooms, type Player, type SocketData } from "../lobby/rooms";
 import type { ServerWebSocket } from "bun";
 import type { ClientMessage } from "@qlack/engine";
 
-export function startSync(player: Player){
+export function startSync(player: Player, onSynced?: () => void){
     player.pending.clear()
     player.samples = []
 
@@ -29,7 +29,7 @@ export function startSync(player: Player){
             }, i * 100)
         }
 
-        setTimeout(() => finishSync(player), 1500)
+        setTimeout(() => finishSync(player, onSynced), 1500)
     }
 }
 
@@ -59,7 +59,7 @@ export function handlePong(ws: ServerWebSocket<SocketData>, msg: Extract<ClientM
     player.samples.push({ rtt, offset })
 }
 
-export function finishSync(player: Player){
+export function finishSync(player: Player, onSynced?: () => void){
     if (player.ws.readyState !== 1) return;
 
     player.pending = new Map()
@@ -67,7 +67,7 @@ export function finishSync(player: Player){
     if (player.samples.length < 3){
         if (player.syncAttempts < 3){
             player.syncAttempts++
-            startSync(player)
+            startSync(player, onSynced)
             return;
         } else {
             console.log("Sync failed.")
@@ -89,8 +89,11 @@ export function finishSync(player: Player){
     
     player.sync = { offset: offsetBest, window: window, errorBound: best.rtt / 2 }
     player.syncAttempts = 0;
+    
     console.log("Final offset: " + offsetBest)
     console.log("Window: " + window)
+
+    onSynced?.()
 }
 
 

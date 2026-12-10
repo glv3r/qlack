@@ -1,13 +1,16 @@
 <!-- Quiet register: data-register remaps the roles to night and paints the page.
      The rail runs along the bottom, inside the gutters. -->
 <div data-register="quiet" class="relative h-dvh grid place-items-center px-race-gutter">
-  <!-- Top left, as in the design: race-gutter in, 48px down. -->
-  <app-word-counter
-    class="absolute left-race-gutter top-[48px]"
-    [value]="counter().value"
-    [total]="counter().total"
-    [meta]="meta()"
-  />
+  <!-- Top left, as in the design: race-gutter in, 48px down.
+       Hidden until the race is known: after a refresh it arrives ~1.5s later, with resume. -->
+  @if (room.race()) {
+    <app-word-counter
+      class="absolute left-race-gutter top-[48px]"
+      [value]="counter().value"
+      [total]="counter().total"
+      [meta]="meta()"
+    />
+  }
   @if (standings().wpms.length) {
     <app-standings
       class="absolute right-race-gutter top-[48px]"
