@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import type { AvatarKey, Keystroke, RaceState, RaceMode } from "@qlack/engine";
+import type { AvatarKey, Keystroke, RaceState, RaceMode, ServerMessage } from "@qlack/engine";
 
 export const rooms = new Map<string, Room>()
 
@@ -37,7 +37,8 @@ export type Player = {
     disconnected?: boolean,
     dnf?: boolean
     graceTimer?: Timer,
-    avatar?: AvatarKey
+    avatar?: AvatarKey,
+    ready: boolean
 }
 
 export type Room = {
@@ -51,6 +52,7 @@ export type Room = {
     lastActivity: number,
     words?: string[],
     tick?: Timer
-    endTimer?: Timer
+    endTimer?: Timer,
+    results: Extract<ServerMessage, { type: "results" }>["results"]
 }
 

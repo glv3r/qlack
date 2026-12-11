@@ -27,7 +27,12 @@
     <section class="self-center min-h-[min(100%,640px)] max-h-full flex flex-col gap-4" aria-labelledby="racers">
       <div class="mb-1 flex items-baseline justify-between">
         <h2 id="racers" class="text-[40px] font-bold tracking-[-0.03em] leading-none">Racers</h2>
-        <span class="font-mono text-[18px]">{{ room.players().length }} / {{ max }}</span>
+        <span class="font-mono text-[18px]">
+          {{ room.players().length }} / {{ max }}
+          @if (guests().length) {
+            · {{ readyGuests() }} of {{ guests().length }} ready
+          }
+        </span>
       </div>
 
       <!-- Shrinks and scrolls if a full room doesn't fit, so the button below stays on screen.
@@ -42,6 +47,7 @@
               [color]="room.colors().get(p.id) ?? 'lime'"
               [you]="p.id === room.you()"
               [host]="p.id === room.hostId()"
+              [ready]="p.ready"
             />
           </li>
         }
@@ -57,29 +63,53 @@
       </ul>
 
       @if (isHost()) {
-        <button appButton variant="primary" size="xl" class="mt-[14px] w-full flex-none" (click)="start()">
+        <p class="mt-[10px] flex-none text-center font-mono text-[16px] text-fg-2">{{ startNote() }}</p>
+        <button
+          appButton
+          variant="primary"
+          size="xl"
+          class="w-full flex-none"
+          [disabled]="!canStart()"
+          (click)="start()"
+        >
           Start race <span aria-hidden="true">→</span>
         </button>
         @if (error()) {
           <p role="alert" class="flex-none font-mono text-[14px] text-fg">{{ error() }}</p>
         }
+      } @else if (!me()?.ready) {
+        <!-- A guest who isn't ready (design 03c): one big action, styled like the host's Start. -->
+        <p class="mt-[10px] flex-none text-center font-mono text-[16px] text-fg-2">
+          {{ hostName() }} can start once everyone’s ready
+        </p>
+        <button appButton variant="primary" size="xl" class="w-full flex-none" (click)="setReady(true)">Ready up</button>
       } @else {
-        <!-- StatusPanel, light tone: three fading squares and the title.
-             The note wraps under the title when the column is narrow. -->
+        <!-- A guest who is ready (design 03d): StatusPanel, light tone, retitled "You're ready".
+             Not ready undoes it any time before the countdown. The design's warm-up toy comes later. -->
         <div
           role="status"
-          class="mt-[14px] flex-none flex flex-wrap items-center justify-between gap-x-[14px] gap-y-1 px-[18px] py-[14px]
-                 bg-q-sunk text-q-ink border-3 border-q-ink rounded-[14px]"
+          class="mt-[10px] flex-none px-[18px] py-[14px] bg-q-sunk text-q-ink border-3 border-q-ink rounded-[14px]"
         >
-          <span class="flex items-center gap-[14px]">
-            <span class="flex gap-[6px]" aria-hidden="true">
-              <span class="size-[10px] rounded-[2px] bg-q-ink"></span>
-              <span class="size-[10px] rounded-[2px] bg-q-ink opacity-45"></span>
-              <span class="size-[10px] rounded-[2px] bg-q-ink opacity-20"></span>
+          <div class="flex items-center justify-between gap-[14px]">
+            <span class="flex items-center gap-[14px]">
+              <span class="flex gap-[6px]" aria-hidden="true">
+                <span class="size-[10px] rounded-[2px] bg-q-ink"></span>
+                <span class="size-[10px] rounded-[2px] bg-q-ink opacity-45"></span>
+                <span class="size-[10px] rounded-[2px] bg-q-ink opacity-20"></span>
+              </span>
+              <span class="text-[26px] font-bold tracking-[-0.02em] whitespace-nowrap">You’re ready</span>
             </span>
-            <span class="text-[26px] font-bold tracking-[-0.02em] whitespace-nowrap">Waiting for host</span>
-          </span>
-          <span class="font-mono text-[13px] text-q-ink-3 whitespace-nowrap">the host starts the race</span>
+            <button
+              type="button"
+              class="text-[18px] font-semibold underline underline-offset-4 cursor-pointer
+                     focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-q-ink"
+              (click)="setReady(false)"
+            >
+              Not ready
+            </button>
+          </div>
+          <!-- 46px in from the panel edge, as in the design (18px padding + 28px). -->
+          <p class="mt-1 pl-[28px] font-mono text-[13px] text-q-ink-3">{{ guestNote() }}</p>
         </div>
       }
     </section>

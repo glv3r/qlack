@@ -19,10 +19,8 @@
       @for (b of [n]; track b) {
         <app-countdown-numeral [n]="b" />
       }
-    } @else {
-      <!-- 0 is where the race screen takes over; it isn't built yet (next ticket). -->
-      <span class="text-[120px] font-bold">go</span>
     }
+    <!-- At 0 the page navigates to /race, so there's nothing to show. -->
   </main>
 
   <!-- Who's racing, in join order with their colours. -->
@@ -39,5 +37,5 @@
   </footer>
 
   <!-- The numeral is hidden from screen readers; this says the beat instead. -->
-  <p class="sr-only" aria-live="assertive">{{ n > 0 ? n : 'Go' }}</p>
+  <p class="sr-only" aria-live="assertive">{{ n > 0 ? n : '' }}</p>
 </div>

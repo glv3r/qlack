@@ -68,7 +68,8 @@ export function playerMapping(r: Room): PlayerInfo[] {
     return [...r.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
-        avatar: p.avatar 
+        avatar: p.avatar,
+        ready: p.ready
     }));
 }
 
@@ -87,6 +88,51 @@ function generateCode(): string {
   } while (rooms.has(code));
 
   return code;
+}
+
+function handleReadyUp(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "ready" }>){
+  const code = ws.data.roomCode
+    if (!code) { 
+        send(ws, { type: "error", message: "You're not in a room" });
+        return;
+    }
+
+    const room = rooms.get(code)
+    if (!room) {
+        send(ws, { type: "error", message: "Not in a room" });
+        return
+    };
+
+    if (ws.data.playerId === room.hostId) {
+        send(ws, { type: "error", message: "Hosts aren't allowed to send ready-up messages" });
+        return;
+    }
+
+    if (room.phase !== "lobby"){
+        send(ws, { type: "error", message: "Race already started!" });
+        return;
+    }
+
+    if (typeof msg.ready !== "boolean") {
+      send(ws, { type: "error", message: "invalid flag" });
+      return;
+    }
+
+    const currentPlayer =  room.players.get(ws.data.playerId)
+
+    if (!currentPlayer) return;
+
+    if (currentPlayer.avatar === undefined) {
+      send(ws, { type: "error", message: "Avatar not selected yet. Cannot ready up as a result"})
+      return;
+    }
+
+    // Find the player and set the flag (found already)
+    currentPlayer.ready = msg.ready
+
+    const players = playerMapping(room)
+    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players:  players })
+
 }
 
 function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "create_room" }>) {
@@ -115,7 +161,8 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     phase: "lobby",
     hostId: ws.data.playerId,
     players: new Map<string, Player>(),
-    lastActivity: Date.now()
+    lastActivity: Date.now(),
+    results: []
   };
 
   const token = crypto.randomUUID()
@@ -129,7 +176,8 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     syncAttempts: 0,
     keystrokes: [],
     lastTime: 0,
-    token: token
+    token: token,
+    ready: true
   }
 
   room.players.set(ws.data.playerId, thisPlayer);
@@ -141,7 +189,7 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
 
   const players = playerMapping(room)
   
-  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players });
+  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players, phase: room.phase });
   startSync(thisPlayer)
 }
 
@@ -201,12 +249,22 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
     clearTimeout(seat.graceTimer)
     seat.disconnected = false
-    broadcast(roomTopic(code), { type: "player_status", id: seat.id, name: name, status: "back" } )
+    broadcast(roomTopic(code), { type: "player_status", id: seat.id, name: seat.name, status: "back" } )
 
 
     const players = playerMapping(room)
-    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players })
-    startSync(seat)
+    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase })
+    startSync(seat, () => {
+      // If they have dnf set, let them just wait in the lobby for the results
+      if(seat.dnf) return;
+
+      if (room.phase === "countdown" || room.phase === "racing"){
+        send(ws, { type: "countdown", seed: room.seed!, mode: room.mode!, startAt: room.startAt! + seat.sync!.offset})
+        send(ws, { type: "resume", keys: seat.keystrokes })
+      } else if (room.phase === "results"){
+        send(ws, { type: "results", results: room.results })
+      }
+    })
     return;
 
   }
@@ -232,7 +290,8 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
     syncAttempts: 0,
     keystrokes: [],
     lastTime: 0,
-    token: token
+    token: token,
+    ready: false
   }
 
   room.players.set(ws.data.playerId, thisPlayer)
@@ -242,7 +301,7 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
   const players = playerMapping(room)
 
-  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players });
+  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase });
   publish(ws, roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players })
   startSync(thisPlayer)
 
@@ -338,6 +397,8 @@ function removePlayer(room: Room, player: Player){
     
     if (player.id === room.hostId){
         room.hostId = room.players.keys().next().value!
+        const newHost = room.players.get(room.hostId)!
+        newHost.ready = true;
     }
 
     const players = playerMapping(room)
@@ -399,6 +460,9 @@ function handleMessage(ws: ServerWebSocket<SocketData>, raw: string | Buffer<Arr
             break;
         case "pick_avatar":
             handlePickAvatar(ws, msg);
+            break;
+          case "ready":
+            handleReadyUp(ws, msg);
             break;
 
         default:

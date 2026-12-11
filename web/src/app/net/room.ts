@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { PlayerInfo, RaceMode } from '@qlack/engine';
+import type { Keystroke, PlayerInfo, RaceMode, ServerMessage } from '@qlack/engine';
 import { PlayerColor } from '../ui/player-color';
 import { Socket } from './socket';
 
@@ -17,6 +17,9 @@ const DEFAULT_MODE: RaceMode = { kind: 'passage', words: 50 };
 // startAt is already on this device's clock (the server added our offset), so compare it with Date.now().
 export type Race = { seed: number; mode: RaceMode; startAt: number };
 
+// One row of the server's results: already ranked, finishers first, then DNFs.
+export type ResultRow = Extract<ServerMessage, { type: 'results' }>['results'][number];
+
 // The room you're in, shared by every page. Filled in from the server's messages.
 @Injectable({ providedIn: 'root' })
 export class Room {
@@ -26,12 +29,19 @@ export class Room {
   readonly you = signal<string | null>(null);
   readonly hostId = signal<string | null>(null);
   readonly players = signal<PlayerInfo[]>([]);
-  // True between sending a rejoin and the server's answer, so pages don't redirect meanwhile.
+  // True from sending a rejoin until the server has put you back: joined in the lobby, or
+  // resume / results mid-race (they come ~1.5s later, after a fresh clock sync).
+  // Pages don't redirect meanwhile, and the race stays paused behind "Reconnecting…".
   readonly rejoining = signal(false);
   // The race the host picked on /setup, sent with start. Only the host's copy matters.
   readonly mode = signal<RaceMode>(DEFAULT_MODE);
   // Set when the server sends countdown; null in the lobby.
   readonly race = signal<Race | null>(null);
+  // Your keys the server already accepted, from resume (after a refresh or a dropped connection).
+  // The race page replays them to rebuild your progress. Empty in a fresh race.
+  readonly resumeKeys = signal<Keystroke[]>([]);
+  // Set when the server ends the race; null until then.
+  readonly results = signal<ResultRow[] | null>(null);
 
   // Player id → colour. Recomputed whenever players changes.
   readonly colors = computed(
@@ -41,7 +51,8 @@ export class Room {
   constructor() {
     // A root service lives as long as the app, so these never need unsubscribing.
     this.socket.on('joined').subscribe((m) => {
-      this.rejoining.set(false);
+      // In the lobby, joined is everything. Mid-race, wait for resume or results.
+      if (m.phase === 'lobby') this.rejoining.set(false);
       this.code.set(m.code);
       this.you.set(m.you);
       this.hostId.set(m.hostId);
@@ -60,9 +71,28 @@ export class Room {
     this.socket.on('countdown').subscribe((m) => {
       this.mode.set(m.mode); // guests learn the mode here
       this.race.set({ seed: m.seed, mode: m.mode, startAt: m.startAt });
+      this.results.set(null); // a new race: last one's results no longer apply
+      this.resumeKeys.set([]); // a rejoin sends resume right after this, with your keys
+    });
+
+    // Back in a race you were already in: the server sends every key it accepted from you.
+    this.socket.on('resume').subscribe((m) => {
+      this.resumeKeys.set(m.keys);
+      this.rejoining.set(false);
+    });
+
+    // Sent to everyone when the race ends (timer up, or everyone finished or out).
+    // Also ends a resume: if the race finished while you were away, results come instead.
+    this.socket.on('results').subscribe((m) => {
+      this.results.set(m.results);
+      this.rejoining.set(false);
     });
 
     this.socket.on('room_closed').subscribe(() => this.leave());
+
+    // The connection dropped and came back: the server sees a new socket, so reclaim the seat.
+    // Same as after a refresh, but the race is still in memory, so the race page carries on.
+    this.socket.reconnected.subscribe(() => this.rejoin());
 
     // A rejoin the server refused ("Invalid session", "room not found"): the seat is gone, so forget it.
     this.socket.on('error').subscribe(() => {
@@ -73,7 +103,7 @@ export class Room {
     });
   }
 
-  // After a refresh: reclaim your seat with the saved token. The server answers with joined.
+  // After a refresh or a dropped connection: reclaim your seat with the saved token. The server answers with joined.
   async rejoin() {
     const s = this.savedSession();
     if (!s) return;
@@ -100,6 +130,8 @@ export class Room {
     this.players.set([]);
     this.mode.set(DEFAULT_MODE);
     this.race.set(null);
+    this.results.set(null);
+    this.resumeKeys.set([]);
     sessionStorage.removeItem(SESSION_KEY);
   }
 }

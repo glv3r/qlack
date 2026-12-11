@@ -19,8 +19,9 @@ Daniel is learning by building, in very small steps.
 - **Phase 0–1 done:** engine (GLO-231), seeded words (GLO-232), rooms (GLO-233), clock sync (GLO-234), race loop (GLO-235), reconnection (GLO-236). The server is authoritative.
 - **Phase 2:** GLO-237 done (Angular 22 + Tailwind v4 in `web/`, tokens, semantic layer, primitives, `/sheet`). GLO-238 done: `Socket` + `Room` services, landing `/`, avatar picker `/pick` (keycap faces + AvatarTile ported from the design source), rejoin on refresh, bare `/lobby`.
 - GLO-239 done: host-only `/setup` (mode in `Room.mode`, sent with `start`), `/lobby` (hero code card, racer rows, Start / Waiting for host), `/countdown` (beats from `startAt - Date.now()`, CountdownNumeral, CountdownSteps in the Header centre slot, racers row).
-- **Now:** GLO-240 (race screen), In Progress. `/countdown` shows a placeholder "go" at 0 until the race screen takes over.
-- **Carried forward:** the list is in GLO-240's description (refresh mid-race, waiting-for-host loop, reconnect UX, server `leave_room` and colours, `/r/:code`, and more).
+- GLO-240 done: `/race` (passage, carets, word counter/timer, standings, progress rail, batched keys), ready-up (server refuses `start` unless 2+ players, all ready), placeholder `/results`, and the disconnected state (`Socket.connected`, night `StatusPanel`, faded passage/rail, auto-reconnect + rejoin with the saved token).
+- **Now:** GLO-241 (results reveal), In Progress.
+- **Carried forward:** the list is in GLO-241's description (server-owned mode, refresh mid-race, missed results after a drop, `leave_room`, colours, `/r/:code`, and more).
 - Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
 
 ## Design system

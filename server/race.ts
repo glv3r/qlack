@@ -40,6 +40,20 @@ export function handleStartRace(ws: ServerWebSocket<SocketData>, msg: Extract<Cl
         return;
     }
 
+    // No solo races
+    if (room.players.size < 2){
+        send(ws, { type: "error", message: "Need one more racer to begin"})
+        return;
+    }
+
+    // Everyone must have the ready flag for us to begin
+    if(!Array.from(room.players.values()).every(p => p.ready)){
+        send(ws, { type: "error", message: "Everyone has to be ready for the game to begin"})
+        return;
+    }
+
+
+
     const mode = msg.mode
     const seed = Math.floor(Math.random() * Math.pow(2, 32))
     const startAt = performance.now() + 3000
@@ -87,7 +101,7 @@ export function handleStartRace(ws: ServerWebSocket<SocketData>, msg: Extract<Cl
                 cts.push({ id: p.id, wordIndex: p.state.wordIndex, charIndex: p.state.words[p.state.wordIndex]?.typed.length ?? 0})
             })
 
-            // broadcast(roomTopic(code), { type: "carets", carets: cts })
+            broadcast(roomTopic(code), { type: "carets", carets: cts })
             ticks++;
             if (ticks % 10 !== 0) return;
 
@@ -223,7 +237,7 @@ export function endRace(room: Room, code: string){
     const ruleset = room.mode?.kind === "timer" ? timerRuleset(room.mode.duration * 1000) : passageRuleset
     const now = performance.now()
 
-    const rows: { name: string, wpm: number, accuracy: number, dnf: boolean }[]  = []
+    const rows: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean }[]  = []
     
     const words = room.words
     const startAt = room.startAt
@@ -239,8 +253,9 @@ export function endRace(room: Room, code: string){
             (p.finishedAt ?? now - startAt) 
 
         const s = stats(final, elapsed)
-        const row = { name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false }
+        const row = { id: p.id, name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false }
         rows.push(row)
+        p.id === room.hostId ? p.ready = true : p.ready = false // Player goes back to not being ready after a race has ended (except the host)
     })
 
     // separate into non-dnf and dnf rows
@@ -259,6 +274,7 @@ export function endRace(room: Room, code: string){
 
     }))
 
+    room.results = updatedRows;
     broadcast(roomTopic(code), { type: "results", results: updatedRows })
 }
 
@@ -287,6 +303,7 @@ export function handleRematch(ws: ServerWebSocket<SocketData>, msg: Extract<Clie
     }
 
     room.phase = "lobby"
+    room.results = []
     room.mode = undefined
     room.seed = undefined
     room.startAt = undefined

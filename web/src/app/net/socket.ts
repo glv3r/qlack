@@ -1,9 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import type { ClientMessage, ServerMessage } from '@qlack/engine';
 import { filter, Observable, Subject } from 'rxjs';
 
 // Same host as the page, so it also works from another device on the LAN.
 const SERVER_URL = `ws://${location.hostname}:3000`;
+// Retry delays after a drop, in ms. The last one repeats. Several tries fit in the
+// server's 8s race grace (server/index.ts), so a short blip keeps your seat.
+const RETRY_MS = [250, 500, 1000, 2000];
 
 // The one connection to the game server, shared by every page.
 @Injectable({ providedIn: 'root' })
@@ -12,15 +15,38 @@ export class Socket {
   private opening?: Promise<void>;
   private readonly incoming = new Subject<ServerMessage>();
 
+  // True while the connection is open. Pages read it to show "Reconnecting…".
+  readonly connected = signal(false);
+  // Fires each time the connection comes back after a drop (not on the first open).
+  // Room listens and reclaims the seat: the server sees a brand-new socket.
+  readonly reconnected = new Subject<void>();
+
+  // Have we ever been open? Only then is a close a drop worth retrying.
+  private everOpen = false;
+  private retries = 0;
+
   // Opens the connection once; later calls reuse it.
   connect(): Promise<void> {
     if (this.opening) return this.opening;
 
     this.opening = new Promise((resolve, reject) => {
       const ws = new WebSocket(SERVER_URL);
-      ws.onopen = () => resolve();
+      ws.onopen = () => {
+        this.connected.set(true);
+        this.retries = 0;
+        if (this.everOpen) this.reconnected.next();
+        this.everOpen = true;
+        resolve();
+      };
       ws.onerror = () => reject(new Error('Could not reach the server'));
-      ws.onclose = () => (this.opening = undefined);
+      // Fires after a drop, and after a failed retry too, so this keeps trying until one opens.
+      ws.onclose = () => {
+        this.opening = undefined;
+        this.connected.set(false);
+        if (!this.everOpen) return; // never reached the server: the landing page shows the error
+        const delay = RETRY_MS[Math.min(this.retries++, RETRY_MS.length - 1)];
+        setTimeout(() => this.connect().catch(() => {}), delay);
+      };
       ws.onmessage = (e) => this.receive(JSON.parse(e.data));
       this.ws = ws;
     });
