@@ -9,6 +9,7 @@ import { modeLabel } from '../ui/mode-label';
 import { Pill } from '../ui/pill/pill';
 import { RacerRow } from '../ui/racer-row/racer-row';
 import { RoomCode } from '../ui/room-code/room-code';
+import { Sticker } from '../ui/sticker/sticker';
 
 // Room size. A copy of the server's limit: move it to @qlack/engine so both share one.
 const MAX_PLAYERS = 8;
@@ -21,7 +22,7 @@ function listOf(names: string[]): string {
 // The lobby at /lobby: the room code to share and who's in. The host set the race up on /setup.
 @Component({
   selector: 'app-lobby',
-  imports: [Button, Header, Pill, RacerRow, RoomCode],
+  imports: [Button, Header, Pill, RacerRow, RoomCode, Sticker],
   templateUrl: './lobby.html',
 })
 export class Lobby {

@@ -1,3 +1,4 @@
+import type { PlayerColor } from "./engine";
 import type { Keystroke } from "./types";
 import type { AVATARS } from "./words";
 
@@ -23,7 +24,7 @@ export type ServerMessage =
     | { type: "ping", id: string }
     | { type: "carets", carets: { id: string, wordIndex: number, charIndex: number }[] }
     | { type: "standings", wpms: number[], you?: number }
-    | { type: "results", results: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean, rank: number }[] }
+    | { type: "results", results: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean, rank: number, color: PlayerColor, avatar?: AvatarKey }[] }
     | { type: "player_status", id: string, name: string, status: "disconnected" | "back" | "dnf" }
     
 
@@ -41,5 +42,6 @@ export type PlayerInfo = {
     id: string,
     name: string,
     avatar?: AvatarKey,
-    ready: boolean
+    ready: boolean,
+    color: PlayerColor
 }

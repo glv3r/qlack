@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from "bun";
 import type { AvatarKey, Keystroke, RaceState, RaceMode, ServerMessage } from "@qlack/engine";
+import type { PlayerColor } from "@qlack/engine"
 
 export const rooms = new Map<string, Room>()
 
@@ -38,7 +39,8 @@ export type Player = {
     dnf?: boolean
     graceTimer?: Timer,
     avatar?: AvatarKey,
-    ready: boolean
+    ready: boolean,
+    color: PlayerColor
 }
 
 export type Room = {

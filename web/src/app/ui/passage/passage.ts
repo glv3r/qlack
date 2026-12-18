@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterRenderEffect, Component, computed, ElementRef, input, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, input, viewChild } from '@angular/core';
 import type { Word } from '@qlack/engine';
+import { gsap } from 'gsap';
 import { Avatar } from '../avatar/avatar';
 import { PlayerColor, playerFill } from '../player-color';
 
@@ -69,9 +70,7 @@ const LINE = 52;
   host: {
     class:
       'block w-passage max-w-full h-[156px] mt-[14px] overflow-hidden ' +
-      'font-race text-[32px] text-q-night-fg-4 transition-[opacity,filter] duration-200 ' +
-      'data-[blurred=true]:opacity-[0.22] data-[blurred=true]:blur-[1.5px]',
-    '[attr.data-blurred]': 'blurred()',
+      'font-race text-[32px] text-q-night-fg-4',
   },
 })
 export class Passage {
@@ -86,17 +85,60 @@ export class Passage {
   protected readonly otherBar = 'absolute -left-px top-[5px] w-[2px] h-[32px] rounded-[1px] opacity-70 ' + playerFill;
 
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
+  // Holds the passage's tweens, so leaving the race stops them all at once.
+  private readonly anims = gsap.context(() => {});
 
   constructor() {
+    // Offline (README "Disconnected"): the field fades to 22% with a 1.5px blur over 200ms, and
+    // comes back the same way. A fade isn't movement, so it plays under reduced motion too.
+    // The first run only sets the state: a page that opens offline starts faded, with no fade.
+    // Back online, clearProps removes the inline opacity and filter once the tween ends, so a
+    // leftover blur(0px) can't soften the text.
+    const host = inject(ElementRef<HTMLElement>).nativeElement;
+    let first = true;
+    effect(() => {
+      const off = this.blurred();
+      this.anims.add(() => {
+        if (off) {
+          const faded = { opacity: 0.22, filter: 'blur(1.5px)' };
+          if (first) gsap.set(host, faded);
+          else gsap.to(host, { ...faded, duration: 0.2, ease: 'power1.out', overwrite: true });
+        } else if (!first) {
+          gsap.to(host, {
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: 0.2,
+            ease: 'power1.out',
+            overwrite: true,
+            clearProps: 'opacity,filter',
+          });
+        }
+      });
+      first = false;
+    });
+    inject(DestroyRef).onDestroy(() => this.anims.revert());
+
     // After each render: which line is your word on? Keep it on line 1 or 2 by moving the
-    // field up whole lines. Measured, not counted, because words wrap by their width.
+    // field up whole lines. Measured, not counted, because words wrap by their width
+    // (offsetTop ignores transforms, so the slide itself never throws the count off).
+    // The field glides up a line over 250ms, easing out. It runs after every key, so it only
+    // starts a slide when the target line changes; otherwise a slide would restart on each key.
+    // The first move (a page that opens mid-race, after a refresh) and reduced motion jump.
+    let lastY: number | null = null;
     afterRenderEffect(() => {
       this.view(); // re-run whenever the words or your position change
       const field = this.field().nativeElement;
       const word = field.querySelector<HTMLElement>('[data-current]');
       if (!word) return;
       const line = Math.round((word.offsetTop - 6) / LINE); // 0 = first line of the passage
-      field.style.transform = `translateY(${-Math.max(0, line - 1) * LINE}px)`;
+      const y = -Math.max(0, line - 1) * LINE;
+      if (y === lastY) return;
+      const jump = lastY === null || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      lastY = y;
+      this.anims.add(() => {
+        if (jump) gsap.set(field, { y, overwrite: true });
+        else gsap.to(field, { y, duration: 0.25, ease: 'power2.out', overwrite: true });
+      });
     });
   }
 

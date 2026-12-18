@@ -2,9 +2,10 @@ import { broadcast, send } from "./messages";
 import { type Room, type SocketData, rooms } from "./lobby/rooms";
 import type { ServerWebSocket } from "bun";
 import { checkKey } from "./lobby/timing";
-import { applyKey, generateWords, initialState, passageRuleset, replay, stats, timerRuleset, type ClientMessage, type Keystroke, type RaceMode } from "@qlack/engine";
+import { applyKey, generateWords, initialState, passageRuleset, replay, stats, timerRuleset, type AvatarKey, type ClientMessage, type Keystroke, type RaceMode } from "@qlack/engine";
 import { playerMapping, roomTopic } from ".";
 import { startSync } from "./lobby/sync";
+import type { PlayerColor } from "@qlack/engine"
 
 
 export function handleStartRace(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "start" }>){
@@ -237,7 +238,7 @@ export function endRace(room: Room, code: string){
     const ruleset = room.mode?.kind === "timer" ? timerRuleset(room.mode.duration * 1000) : passageRuleset
     const now = performance.now()
 
-    const rows: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean }[]  = []
+    const rows: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean, color: PlayerColor, avatar?: AvatarKey }[]  = []
     
     const words = room.words
     const startAt = room.startAt
@@ -253,7 +254,7 @@ export function endRace(room: Room, code: string){
             (p.finishedAt ?? now - startAt) 
 
         const s = stats(final, elapsed)
-        const row = { id: p.id, name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false }
+        const row = { id: p.id, name: p.name, wpm: roundTo(s.netWPM, 2), accuracy: s.accuracy, dnf: p.dnf ?? false, color: p.color, avatar: p.avatar }
         rows.push(row)
         p.id === room.hostId ? p.ready = true : p.ready = false // Player goes back to not being ready after a race has ended (except the host)
     })
@@ -271,7 +272,6 @@ export function endRace(room: Room, code: string){
     const updatedRows = ordered.map((r, index) => ({
         ...r,
         rank: index + 1,
-
     }))
 
     room.results = updatedRows;

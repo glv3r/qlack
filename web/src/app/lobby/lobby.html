@@ -17,10 +17,7 @@
            gap-[64px] px-page-gutter py-[40px]"
   >
     <app-room-code class="self-center h-full max-h-[640px]" [code]="room.code() ?? ''">
-      <span
-        class="absolute -top-[26px] right-[44px] px-[22px] py-[10px] whitespace-nowrap rotate-5
-               bg-q-pink text-q-ink border-3 border-q-ink rounded-pill shadow-xs text-[21px] font-bold"
-      >drop it in the group chat</span>
+      <app-sticker class="absolute -top-[26px] right-[44px]" color="pink">drop it in the group chat</app-sticker>
     </app-room-code>
 
     <!-- At least as tall as the card, so a small room lines up with it; taller for a big room. -->

@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, viewChildren } from '@angular/core';
+import { gsap } from 'gsap';
 import { Avatar } from '../avatar/avatar';
 import { PlayerColor } from '../player-color';
 
@@ -47,10 +48,12 @@ const CHECKS =
       >
 
       @for (r of order(); track r.id) {
-        <!-- Centred on its spot: left is the progress, pulled back by half the avatar. -->
+        <!-- Centred on its spot: left is the progress (--p, which GSAP moves), pulled back by
+             half the avatar. -->
         <div
-          class="absolute flex flex-col items-center gap-[8px] transition-[left] duration-300 ease-linear"
-          [style.left]="'calc(' + r.progress * 100 + '% - ' + (r.you ? 31 : 26) + 'px)'"
+          #racer
+          class="absolute flex flex-col items-center gap-[8px]"
+          [style.left]="'calc(var(--p, 0) * 100% - ' + (r.you ? 31 : 26) + 'px)'"
           [style.top.px]="r.you ? 18 : 23"
           [style.opacity]="disconnected() ? (r.you ? 0.6 : 0.4) : 1"
         >
@@ -71,6 +74,11 @@ export class ProgressRail {
   readonly racers = input.required<RailRacer[]>();
   readonly disconnected = input(false);
 
+  // Each racer's box on the track, in the same order as order().
+  private readonly racerEls = viewChildren('racer', { read: ElementRef });
+  // Holds the rail's tweens, so leaving the race stops them all at once.
+  private readonly anims = gsap.context(() => {});
+
   protected readonly ticks = TICKS;
   protected readonly checks = CHECKS;
 
@@ -80,4 +88,29 @@ export class ProgressRail {
       .map((r) => ({ ...r, progress: Math.max(0, Math.min(1, r.progress)) }))
       .sort((a, b) => Number(a.you) - Number(b.you)),
   );
+
+  constructor() {
+    // Positions arrive about 10 times a second (carets from the server, your own keys).
+    // After each render, slide every racer to its new spot over 300ms at a steady speed (ease
+    // none), so they glide instead of jumping. overwrite drops the slide still running, so a
+    // racer always heads for the newest spot. --p is a CSS variable, and GSAP tweens it like
+    // any number: the calc() in the template turns it into a position on the track.
+    afterRenderEffect(() => {
+      const racers = this.order();
+      const els = this.racerEls();
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.anims.add(() => {
+        racers.forEach((r, i) => {
+          const el = els[i]?.nativeElement as HTMLElement | undefined;
+          if (!el) return;
+          // A racer seen for the first time starts on their spot instead of sliding in from 0.
+          // Reduced motion: every move is a jump.
+          const first = el.style.getPropertyValue('--p') === '';
+          if (first || reduce) gsap.set(el, { '--p': r.progress, overwrite: true });
+          else gsap.to(el, { '--p': r.progress, duration: 0.3, ease: 'none', overwrite: true });
+        });
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.anims.revert());
+  }
 }

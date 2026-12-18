@@ -1,39 +1,87 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Room } from '../net/room';
 import { Header } from '../ui/header/header';
-import { Tag } from '../ui/tag/tag';
+import { modeLabel } from '../ui/mode-label';
+import { Pill } from '../ui/pill/pill';
+import { ResultRow } from '../ui/result-row/result-row';
+import { WinnerCard } from '../ui/winner-card/winner-card';
+import { ResultView, Reveal } from './reveal';
 
-// /results: a placeholder until GLO-241 builds the real screen (podium, your stats, rematch).
-// For now, the server's ranked rows as a plain list, so the end of a race lands somewhere.
+// /results, from the design's "06 Results" (ui_kits/qlack-web/Results.jsx), in two phases:
+// the dark reveal first (reveal.ts), then the settled page: the headline, the winner's big card
+// on the left, everyone else's rows on the right. Loud register. (Rematch and Leave come later.)
 @Component({
   selector: 'app-results',
-  imports: [Header, Tag],
+  imports: [Header, Pill, ResultRow, Reveal, WinnerCard],
   template: `
-    <app-header />
-    <main class="px-page-gutter pb-[40px] flex flex-col gap-6">
-      <h1 class="text-[56px] font-bold tracking-[-0.03em] leading-none">Results</h1>
-      <ol class="max-w-[720px] flex flex-col gap-3 font-mono text-[18px]">
-        @for (r of room.results(); track r.id) {
-          <li class="flex items-center gap-4 border-b-2 border-line pb-3">
-            <span class="w-[32px]">{{ r.rank }}</span>
-            <span class="flex-1 min-w-0 truncate font-sans text-[26px] font-bold">{{ r.name }}</span>
-            @if (r.id === room.you()) {
-              <app-tag>you</app-tag>
-            }
-            @if (r.dnf) {
-              <app-tag variant="waiting">dnf</app-tag>
-            }
-            <span class="w-[110px] text-right">{{ r.wpm.toFixed(0) }} wpm</span>
-            <span class="w-[70px] text-right">{{ (r.accuracy * 100).toFixed(0) }}%</span>
-          </li>
-        }
-      </ol>
-    </main>
+    @if (winner(); as w) {
+      @if (!settled()) {
+        <app-reveal [rows]="rows()" (done)="settled.set(true)" />
+      } @else {
+        <app-header>
+          <app-pill color="lime">{{ room.code() }}</app-pill>
+          <app-pill>{{ mode() }}</app-pill>
+        </app-header>
+
+        <main class="px-page-gutter pt-[8px] pb-[40px]">
+          <!-- Changes by viewer (README): the winner reads "You take it." -->
+          <h1 class="mb-[44px] text-[104px] font-bold leading-[0.95] tracking-[-0.045em]">
+            {{ w.you ? 'You take it.' : w.name + ' takes it.' }}
+          </h1>
+
+          <div class="grid grid-cols-[600px_minmax(0,1fr)] gap-[64px] items-start">
+            <app-winner-card
+              [name]="w.name"
+              [avatar]="w.avatar"
+              [color]="w.color"
+              [wpm]="w.wpm"
+              [acc]="w.acc"
+              [you]="w.you"
+              [stamp]="w.you"
+            />
+            <div class="flex flex-col gap-[18px]">
+              @for (r of rest(); track r.id) {
+                <app-result-row
+                  [rank]="r.rank"
+                  [name]="r.name"
+                  [avatar]="r.avatar"
+                  [color]="r.color"
+                  [wpm]="r.wpm"
+                  [acc]="r.acc"
+                  [you]="r.you"
+                />
+              }
+            </div>
+          </div>
+        </main>
+      }
+    }
   `,
 })
 export class Results {
   protected readonly room = inject(Room);
+
+  // The server's rows (already ranked), shaped for the cards: accuracy as a percentage,
+  // and whether each one is you.
+  protected readonly rows = computed<ResultView[]>(() =>
+    (this.room.results() ?? []).map((r) => ({
+      ...r,
+      acc: r.accuracy * 100,
+      you: r.id === this.room.you(),
+    })),
+  );
+  // False during the reveal, true once it has played out.
+  protected readonly settled = signal(false);
+
+  protected readonly winner = computed(() => this.rows()[0]);
+  protected readonly rest = computed(() => this.rows().slice(1));
+
+  // "passage · medium", from the race that just ended.
+  protected readonly mode = computed(() => {
+    const race = this.room.race();
+    return race ? modeLabel(race.mode) : '';
+  });
 
   constructor() {
     // No results (a refresh, or typing the URL): back to the lobby.

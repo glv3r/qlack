@@ -1,12 +1,5 @@
-export type PlayerColor =
-  | 'lime'
-  | 'pink'
-  | 'sky'
-  | 'lilac'
-  | 'orange'
-  | 'mint'
-  | 'sun'
-  | 'magenta';
+// The 8 player colours come from the engine, where the server picks one per player.
+export type { PlayerColor } from '@qlack/engine';
 
 // Fill for anything carrying a player's colour, keyed on [data-color].
 // A player colour is identity, not register: same fill everywhere, text always ink.

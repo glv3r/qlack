@@ -2,6 +2,9 @@
 
 import type { Keystroke, RaceState, Ruleset, Word } from "./types";
 
+export const PALETTE = ['lime', 'pink', 'sky', 'lilac', 'orange', 'mint', 'sun', 'magenta'] as const;
+export type PlayerColor = typeof PALETTE[number];
+
 export function initialState(targetWords: string[]): RaceState {
     const s: RaceState = {
         words: [],

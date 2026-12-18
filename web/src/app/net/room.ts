@@ -1,10 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Keystroke, PlayerInfo, RaceMode, ServerMessage } from '@qlack/engine';
-import { PlayerColor } from '../ui/player-color';
 import { Socket } from './socket';
 
-// Colours are handed out by join order, in palette order.
-const PALETTE: PlayerColor[] = ['lime', 'pink', 'sky', 'lilac', 'orange', 'mint', 'sun', 'magenta'];
 
 // What we need to rejoin after a refresh: join_room takes code, token and name.
 export type Session = { code: string; token: string; name: string };
@@ -43,10 +40,9 @@ export class Room {
   // Set when the server ends the race; null until then.
   readonly results = signal<ResultRow[] | null>(null);
 
-  // Player id → colour. Recomputed whenever players changes.
-  readonly colors = computed(
-    () => new Map(this.players().map((p, i) => [p.id, PALETTE[i % PALETTE.length]] as const)),
-  );
+  // Player id → colour. The server picks each player's colour when they join (a free one,
+  // at random) and it stays theirs, so colours no longer shift when someone leaves.
+  readonly colors = computed(() => new Map(this.players().map((p) => [p.id, p.color] as const)));
 
   constructor() {
     // A root service lives as long as the app, so these never need unsubscribing.

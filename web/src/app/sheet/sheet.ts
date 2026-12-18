@@ -7,14 +7,17 @@ import { Input } from '../ui/input/input';
 import { ModeCard } from '../ui/mode-card/mode-card';
 import { Pill } from '../ui/pill/pill';
 import { RacerRow } from '../ui/racer-row/racer-row';
+import { ResultRow } from '../ui/result-row/result-row';
 import { RoomCode } from '../ui/room-code/room-code';
+import { Sticker } from '../ui/sticker/sticker';
 import { Tag } from '../ui/tag/tag';
+import { WinnerCard } from '../ui/winner-card/winner-card';
 import { PlayerColor } from '../ui/player-color';
 
 // Every primitive, rendered once per register.
 @Component({
   selector: 'app-sheet',
-  imports: [Avatar, AvatarTile, Button, Card, Input, ModeCard, Pill, RacerRow, RoomCode, Tag],
+  imports: [Avatar, AvatarTile, Button, Card, Input, ModeCard, Pill, RacerRow, ResultRow, RoomCode, Sticker, Tag, WinnerCard],
   templateUrl: './sheet.html',
 })
 export class Sheet {

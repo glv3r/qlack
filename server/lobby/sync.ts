@@ -14,6 +14,8 @@ import { rooms, type Player, type SocketData } from "../lobby/rooms";
 import type { ServerWebSocket } from "bun";
 import type { ClientMessage } from "@qlack/engine";
 
+const MIN_ERROR_BOUND = 5
+
 export function startSync(player: Player, onSynced?: () => void){
     player.pending.clear()
     player.samples = []
@@ -87,7 +89,7 @@ export function finishSync(player: Player, onSynced?: () => void){
     const jitter = getStandardDeviation(rtts)
     const window = clamp(oneWay + 3 * jitter, 150, 500)
     
-    player.sync = { offset: offsetBest, window: window, errorBound: best.rtt / 2 }
+    player.sync = { offset: offsetBest, window: window, errorBound: Math.max(best.rtt / 2, MIN_ERROR_BOUND) }
     player.syncAttempts = 0;
     
     console.log("Final offset: " + offsetBest)

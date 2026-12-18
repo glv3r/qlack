@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
 import { handlePong, startSync } from "./lobby/sync";
 import { DROP_ON, lag } from "./lobby/timing";
 import { endRace, handleKeys, handleRematch, handleStartRace } from "./race";
-import { AVATARS, type ClientMessage, type PlayerInfo } from "@qlack/engine";
+import { AVATARS, PALETTE, type ClientMessage, type PlayerInfo } from "@qlack/engine";
 import { rooms, type Player, type Room, type SocketData } from "./lobby/rooms";
 
 
@@ -69,7 +69,8 @@ export function playerMapping(r: Room): PlayerInfo[] {
         id: p.id,
         name: p.name,
         avatar: p.avatar,
-        ready: p.ready
+        ready: p.ready,
+        color: p.color
     }));
 }
 
@@ -167,6 +168,9 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
 
   const token = crypto.randomUUID()
 
+  const randomInt: number = Math.floor(Math.random() * PALETTE.length);
+  const colorChosen = PALETTE[randomInt]
+
   const thisPlayer: Player = {
     id: ws.data.playerId,
     name: name,
@@ -177,7 +181,8 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     keystrokes: [],
     lastTime: 0,
     token: token,
-    ready: true
+    ready: true,
+    color: colorChosen! // Trust me, it's not undefined
   }
 
   room.players.set(ws.data.playerId, thisPlayer);
@@ -261,6 +266,7 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
       if (room.phase === "countdown" || room.phase === "racing"){
         send(ws, { type: "countdown", seed: room.seed!, mode: room.mode!, startAt: room.startAt! + seat.sync!.offset})
         send(ws, { type: "resume", keys: seat.keystrokes })
+
       } else if (room.phase === "results"){
         send(ws, { type: "results", results: room.results })
       }
@@ -281,6 +287,18 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
   const token = crypto.randomUUID()
 
+  // Filter palette to the free colors
+  const chosenColors = Array.from(room.players.values()).map(p => p.color)
+  const freeColors = PALETTE.filter(c => !chosenColors.includes(c))
+
+  if (freeColors.length == 0) {
+    send(ws, { type: "error", message: "room full"})
+    return;
+  }
+
+  const randomInt: number = Math.floor(Math.random() * freeColors.length);
+  const colorChosen = freeColors[randomInt]
+
   const thisPlayer: Player = {
     id: ws.data.playerId,
     name: name,
@@ -291,7 +309,8 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
     keystrokes: [],
     lastTime: 0,
     token: token,
-    ready: false
+    ready: false,
+    color: colorChosen!
   }
 
   room.players.set(ws.data.playerId, thisPlayer)
