@@ -3,7 +3,7 @@ import { type Room, type SocketData, rooms } from "./lobby/rooms";
 import type { ServerWebSocket } from "bun";
 import { checkKey } from "./lobby/timing";
 import { applyKey, generateWords, initialState, passageRuleset, replay, stats, timerRuleset, type AvatarKey, type ClientMessage, type Keystroke, type RaceMode } from "@qlack/engine";
-import { playerMapping, roomTopic } from ".";
+import { playerMapping, removePlayer, roomTopic } from ".";
 import { startSync } from "./lobby/sync";
 import type { PlayerColor } from "@qlack/engine"
 
@@ -31,11 +31,6 @@ export function handleStartRace(ws: ServerWebSocket<SocketData>, msg: Extract<Cl
         return;
     }
 
-    if(!isValidMode(msg.mode)) {
-        send(ws, { type: "error", message: "Invalid race mode received" })
-        return;
-     }
-
     if (!Array.from(room.players.values()).every(p => p.sync)) {
         send(ws, { type: "error", message: "Waiting for everyone to sync before game starts" })
         return;
@@ -55,12 +50,12 @@ export function handleStartRace(ws: ServerWebSocket<SocketData>, msg: Extract<Cl
 
 
 
-    const mode = msg.mode
+    const mode = room.mode
     const seed = Math.floor(Math.random() * Math.pow(2, 32))
     const startAt = performance.now() + 3000
     const phase = "countdown"
 
-    room.seed = seed; room.startAt = startAt; room.mode = msg.mode; room.phase = phase;
+    room.seed = seed; room.startAt = startAt; room.phase = phase;
     const count = mode.kind === "passage" ? mode.words : 200
     room.words = generateWords(seed, count) 
 
@@ -172,13 +167,13 @@ export function handleKeys(ws: ServerWebSocket<SocketData>, msg: Extract<ClientM
             player.lastTime = verdict.time
             player.state = applyKey(player.state, key)
 
-            if (room.mode?.kind === "passage" && passageRuleset.shouldStop(player.state, key.t)){
+            if (room.mode.kind === "passage" && passageRuleset.shouldStop(player.state, key.t)){
                 player.finishedAt = key.t
 
                 if (!room.endTimer) room.endTimer = setTimeout(() => endRace(room, code), 30000)
 
                 // Checking if every player has finishedAt (it's not undefined)
-                if([...room.players.values()].every((p) => p.finishedAt !== undefined)){
+                if([...room.players.values()].every((p) => p.finishedAt !== undefined || p.dnf)){
                     endRace(room, code)
                 }
 
@@ -195,7 +190,7 @@ export function handleKeys(ws: ServerWebSocket<SocketData>, msg: Extract<ClientM
 
 }
 
-function isValidMode(m: unknown): m is RaceMode {
+export function isValidMode(m: unknown): m is RaceMode {
   if (typeof m !== "object" || m === null) return false;
 
   const mode = m as { kind?: unknown; duration?: unknown; words?: unknown };
@@ -235,7 +230,7 @@ export function endRace(room: Room, code: string){
 
     console.log("Race ended", code)
 
-    const ruleset = room.mode?.kind === "timer" ? timerRuleset(room.mode.duration * 1000) : passageRuleset
+    const ruleset = room.mode.kind === "timer" ? timerRuleset(room.mode.duration * 1000) : passageRuleset
     const now = performance.now()
 
     const rows: { id: string, name: string, wpm: number, accuracy: number, dnf: boolean, color: PlayerColor, avatar?: AvatarKey }[]  = []
@@ -245,7 +240,7 @@ export function endRace(room: Room, code: string){
     const mode = room.mode
 
 
-    if (!words || startAt === undefined || !mode) return
+    if (!words || startAt === undefined) return
 
     Array.from(room.players.values()).forEach(p => {
         const final = replay(words, p.keystrokes, ruleset)
@@ -275,7 +270,7 @@ export function endRace(room: Room, code: string){
     }))
 
     room.results = updatedRows;
-    broadcast(roomTopic(code), { type: "results", results: updatedRows })
+    broadcast(roomTopic(code), { type: "results", results: updatedRows, mode: mode })
 }
 
 export function handleRematch(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "rematch" }>){
@@ -302,19 +297,29 @@ export function handleRematch(ws: ServerWebSocket<SocketData>, msg: Extract<Clie
         return;
     }
 
+    // For each player disconnected, they dropped and didn't 
+    // come back so we remove them from the player list
+    room.players.forEach(p => {
+        if (p.disconnected) {
+            clearTimeout(p.graceTimer)
+            removePlayer(room, p)
+        }
+    })
+
     room.phase = "lobby"
     room.results = []
-    room.mode = undefined
     room.seed = undefined
     room.startAt = undefined
     room.words = undefined
 
     const players = playerMapping(room)
 
+    broadcast(roomTopic(code), { type: "rematch" })
+    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
+
     // Fresh offsets each round
     room.players.forEach(p => {
         startSync(p)
     })
 
-    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players })
 }

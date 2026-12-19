@@ -34,6 +34,43 @@
 }
 
 /*
+ * Race themes. data-theme goes on a quiet surface (or above one) and repoints the night tokens
+ * at that theme's colours, so everything drawn in night colours follows. No data-theme, or
+ * "night", is plain night.
+ */
+[data-theme="slate"] {
+  --color-q-night: var(--color-q-slate);
+  --color-q-night-card: var(--color-q-slate-card);
+  --color-q-night-line: var(--color-q-slate-line);
+  --color-q-night-fg-4: var(--color-q-slate-untyped);
+  --color-q-night-fg-3: var(--color-q-slate-label);
+}
+[data-theme="pine"] {
+  --color-q-night: var(--color-q-pine);
+  --color-q-night-card: var(--color-q-pine-card);
+  --color-q-night-line: var(--color-q-pine-line);
+  --color-q-night-fg-4: var(--color-q-pine-untyped);
+  --color-q-night-fg-3: var(--color-q-pine-label);
+}
+[data-theme="plum"] {
+  --color-q-night: var(--color-q-plum);
+  --color-q-night-card: var(--color-q-plum-card);
+  --color-q-night-line: var(--color-q-plum-line);
+  --color-q-night-fg-4: var(--color-q-plum-untyped);
+  --color-q-night-fg-3: var(--color-q-plum-label);
+}
+/* Night's other line-like greys would look brown on these surfaces, so they come from the theme's
+   rules: hairlines are the rules mixed into the background. */
+[data-theme="slate"],
+[data-theme="pine"],
+[data-theme="plum"] {
+  --color-q-night-hair: color-mix(in srgb, var(--color-q-night-line) 60%, var(--color-q-night));
+  --color-q-night-edge: var(--color-q-night-line);
+  --color-q-night-shadow: var(--color-q-night-line);
+  --color-q-night-fg-5: var(--color-q-night-line);
+}
+
+/*
  * Expose the roles as utilities: bg-surface, text-fg, border-line, shadow-hard…
  * "inline" makes the utility use var(--surface) directly, so it picks up
  * whichever register the element sits in.

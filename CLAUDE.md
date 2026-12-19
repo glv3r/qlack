@@ -20,11 +20,17 @@ Daniel is learning by building, in very small steps.
 - **Phase 2:** GLO-237 done (Angular 22 + Tailwind v4 in `web/`, tokens, semantic layer, primitives, `/sheet`). GLO-238 done: `Socket` + `Room` services, landing `/`, avatar picker `/pick` (keycap faces + AvatarTile ported from the design source), rejoin on refresh, bare `/lobby`.
 - GLO-239 done: host-only `/setup` (mode in `Room.mode`, sent with `start`), `/lobby` (hero code card, racer rows, Start / Waiting for host), `/countdown` (beats from `startAt - Date.now()`, CountdownNumeral, CountdownSteps in the Header centre slot, racers row).
 - GLO-240 done: `/race` (passage, carets, word counter/timer, standings, progress rail, batched keys), ready-up (server refuses `start` unless 2+ players, all ready), placeholder `/results`, and the disconnected state (`Socket.connected`, night `StatusPanel`, faded passage/rail, auto-reconnect + rejoin with the saved token).
-- **Now:** GLO-241 (results reveal), In Progress.
-- **Carried forward:** the list is in GLO-241's description (server-owned mode, refresh mid-race, missed results after a drop, `leave_room`, colours, `/r/:code`, and more).
+- GLO-241 done: results reveal (GSAP flips, Space to skip, scroll-with-the-flips for a full room), settled page (lobby-style scrolling list), Rematch / Leave room (`rematch`, `leave_room` on the server), winner keycap confetti (`ui/confetti`), `mode` on `results`.
+- UI changes from the design file, done so far: responsive landing and picker (`ui/fit-scale.ts`), lobby direction D (ticket + solo warm-up), and race themes (host picks on `/setup`, sent as `settings`; the server keeps `mode` and `theme` on the room; `data-theme` repaints the race and warm-up).
+- `/setup` also has "← back" (to `/pick?change`, where having a key doesn't send you straight on) and scales like the picker and lobby.
+- **Now:** those UI changes are done. Next: GLO-242 (landing ribbons), Backlog.
+- Warm-up later: a shared line and other racers' carets (needs the server).
+- **Carried forward** (in GLO-242's description): confetti physics (maybe GSAP Physics2D), ties for 1st.
 - Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
 
 ## Design system
+**Official UI designs:** https://claude.ai/artifact/WEaKzdff2Ys2jgC1Bb9ro1#page-8ab8386a63ad. Refer to this link for how screens should look.
+
 The source of truth is `web/design/tokens.json` and `web/design/README.md` (exported from Claude Design). Read the README before any UI step. Component source (React JSX, per-component READMEs, `bundle.js`) is in `web/design/system/components/`: port from the JSX, and compare against the design's own render when in doubt. Key rules:
 - **Loud vs quiet.** Loud (landing, lobby, results): `q-paper`, ink outlines, hard offset shadows, player colours. Quiet (race): `q-night` surface. Never mix them on one surface.
 - **Every colour is a CSS variable.** No hardcoded colours in components.

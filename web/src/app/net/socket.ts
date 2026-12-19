@@ -2,8 +2,10 @@ import { Injectable, signal } from '@angular/core';
 import type { ClientMessage, ServerMessage } from '@qlack/engine';
 import { filter, Observable, Subject } from 'rxjs';
 
-// Same host as the page, so it also works from another device on the LAN.
-const SERVER_URL = `ws://${location.hostname}:3000`;
+// The page's own address, at /ws: the dev server passes it on to the game server on port 3000
+// (web/proxy.conf.json). One address for page and socket, so it works on this Mac, from another
+// device on the LAN, and through a tunnel. wss on an https page (a tunnel), ws otherwise.
+const SERVER_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 // Retry delays after a drop, in ms. The last one repeats. Several tries fit in the
 // server's 8s race grace (server/index.ts), so a short blip keeps your seat.
 const RETRY_MS = [250, 500, 1000, 2000];

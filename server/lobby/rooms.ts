@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import type { AvatarKey, Keystroke, RaceState, RaceMode, ServerMessage } from "@qlack/engine";
+import type { AvatarKey, Keystroke, RaceState, RaceMode, ServerMessage, RaceTheme } from "@qlack/engine";
 import type { PlayerColor } from "@qlack/engine"
 
 export const rooms = new Map<string, Room>()
@@ -46,7 +46,7 @@ export type Player = {
 export type Room = {
     code: string
     phase: "lobby" | "countdown" | "racing" | "results",
-    mode?: RaceMode,
+    mode: RaceMode,
     seed?: number,
     startAt?: number,
     hostId: string,
@@ -55,6 +55,7 @@ export type Room = {
     words?: string[],
     tick?: Timer
     endTimer?: Timer,
-    results: Extract<ServerMessage, { type: "results" }>["results"]
+    results: Extract<ServerMessage, { type: "results" }>["results"],
+    theme: RaceTheme
 }
 

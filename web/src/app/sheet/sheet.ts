@@ -1,27 +1,46 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
+import type { RaceTheme, Word } from '@qlack/engine';
 import { Avatar } from '../ui/avatar/avatar';
 import { AvatarTile } from '../ui/avatar-tile/avatar-tile';
 import { Button } from '../ui/button/button';
 import { Card } from '../ui/card/card';
 import { Input } from '../ui/input/input';
 import { ModeCard } from '../ui/mode-card/mode-card';
+import { Confetti } from '../ui/confetti/confetti';
+import { Passage } from '../ui/passage/passage';
 import { Pill } from '../ui/pill/pill';
 import { RacerRow } from '../ui/racer-row/racer-row';
 import { ResultRow } from '../ui/result-row/result-row';
 import { RoomCode } from '../ui/room-code/room-code';
+import { Standings } from '../ui/standings/standings';
 import { Sticker } from '../ui/sticker/sticker';
 import { Tag } from '../ui/tag/tag';
 import { WinnerCard } from '../ui/winner-card/winner-card';
+import { WordCounter } from '../ui/word-counter/word-counter';
 import { PlayerColor } from '../ui/player-color';
 
 // Every primitive, rendered once per register.
 @Component({
   selector: 'app-sheet',
-  imports: [Avatar, AvatarTile, Button, Card, Input, ModeCard, Pill, RacerRow, ResultRow, RoomCode, Sticker, Tag, WinnerCard],
+  imports: [Avatar, AvatarTile, Button, Card, Confetti, Input, ModeCard, Passage, Pill, RacerRow, ResultRow, RoomCode, Standings, Sticker, Tag, WinnerCard, WordCounter],
   templateUrl: './sheet.html',
 })
 export class Sheet {
   protected readonly registers = ['loud', 'quiet'];
+  protected readonly themes: RaceTheme[] = ['night', 'slate', 'pine', 'plum'];
+  // A race in progress, for the themes: typed words, one mistake, then untyped.
+  protected readonly raceWords: Word[] = [
+    ...['group', 'order'].map((w) => ({ target: w, typed: w })),
+    { target: 'plan', typed: 'plam' },
+    { target: 'other', typed: 'oth' },
+    ...['real', 'while', 'system', 'these', 'early', 'course', 'change', 'help'].map((w) => ({ target: w, typed: '' })),
+  ];
+  private readonly confetti = viewChild.required(Confetti);
+
+  protected burst(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    this.confetti().fire(r.left + r.width / 2, r.top + r.height / 2, 'priya');
+  }
   // Which ModeCard is selected on the sheet, so clicking one can be tried.
   protected readonly sheetMode = signal<'passage' | 'timer'>('passage');
   protected readonly players: { name: string; key: string; color: PlayerColor }[] = [

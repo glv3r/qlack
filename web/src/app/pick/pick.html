@@ -2,8 +2,12 @@
   <app-pill>{{ isHost() ? 'your room' : 'joining' }} {{ room.code() }}</app-pill>
 </app-header>
 
-<!-- From the design's "01b Avatar picker". -->
+<!-- From the design's "01b Avatar picker", at its 1440 size. The whole page is zoomed to fit the window (ui/fit-scale.ts). -->
 <main class="px-page-gutter">
+  <!-- Back to the landing. You're already in the room by now, so this leaves it. -->
+  <button type="button" class="font-mono text-[16px] cursor-pointer hover:underline" (click)="back()">
+    <span aria-hidden="true">←</span> back
+  </button>
   <h1 class="mt-[12px] mb-[10px] font-bold text-[76px] leading-[0.95] tracking-[-0.04em]">Pick a face, {{ myName() }}.</h1>
   <p class="font-mono text-[17px] text-fg-2">{{ takenLine() }}</p>
 

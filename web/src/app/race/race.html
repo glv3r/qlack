@@ -1,6 +1,7 @@
 <!-- Quiet register: data-register remaps the roles to night and paints the page.
+     data-theme then swaps night's colours for the room's theme (the host's pick on /setup).
      The rail runs along the bottom, inside the gutters. -->
-<div data-register="quiet" class="relative h-dvh grid place-items-center px-race-gutter">
+<div data-register="quiet" [attr.data-theme]="room.theme()" class="relative h-dvh grid place-items-center px-race-gutter">
   <!-- Top left, as in the design: race-gutter in, 48px down.
        Hidden until the race is known: after a refresh it arrives ~1.5s later, with resume. -->
   @if (room.race()) {

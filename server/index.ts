@@ -2,8 +2,8 @@ import { broadcast, publish, send } from "./messages";
 import type { ServerWebSocket } from "bun";
 import { handlePong, startSync } from "./lobby/sync";
 import { DROP_ON, lag } from "./lobby/timing";
-import { endRace, handleKeys, handleRematch, handleStartRace } from "./race";
-import { AVATARS, PALETTE, type ClientMessage, type PlayerInfo } from "@qlack/engine";
+import { endRace, handleKeys, handleRematch, handleStartRace, isValidMode } from "./race";
+import { AVATARS, PALETTE, THEMES, type ClientMessage, type PlayerInfo } from "@qlack/engine";
 import { rooms, type Player, type Room, type SocketData } from "./lobby/rooms";
 
 
@@ -41,7 +41,7 @@ export const server = Bun.serve<SocketData>({
       lag(ws, "in", () => handleMessage(ws, raw), false)
     },
     close(ws) {
-      handleLeaveRoom(ws)
+      handleDisconnect(ws)
       console.log("Disconnected: ", ws.data.playerId);
     },
   },
@@ -132,8 +132,48 @@ function handleReadyUp(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessa
     currentPlayer.ready = msg.ready
 
     const players = playerMapping(room)
-    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players:  players })
+    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
 
+}
+
+function handleSettings(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "settings" }>){
+    const code = ws.data.roomCode
+    if (!code) return;
+
+    const room = rooms.get(code)
+    if (!room) {
+      send(ws, { type: "error", message: "You're not in a room" })
+      console.log("You're not in a room")
+      return;
+    }
+
+    if (room.phase !== "lobby"){
+        send(ws, { type: "error", message: "Race already started!" });
+        return;
+    }
+
+    if (ws.data.playerId !== room.hostId) {
+        send(ws, { type: "error", message: "Only hosts are allowed to change the settings" });
+        return;
+    }
+
+    if(!isValidMode(msg.mode)) {
+        send(ws, { type: "error", message: "Invalid race mode received" })
+        return;
+    }
+
+    if(!THEMES.includes(msg.theme)){
+      send(ws, { type: "error", message: "Invalid theme received" })
+      return;
+    }
+
+    // Now store the mode and the theme, and broadcast a lobby update
+    room.mode = msg.mode;
+    room.theme = msg.theme;
+
+    const players = playerMapping(room)
+
+    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
 }
 
 function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "create_room" }>) {
@@ -163,7 +203,9 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     hostId: ws.data.playerId,
     players: new Map<string, Player>(),
     lastActivity: Date.now(),
-    results: []
+    results: [],
+    theme: "night",
+    mode: { kind: "timer", duration: 30 }
   };
 
   const token = crypto.randomUUID()
@@ -194,12 +236,12 @@ function handleCreateRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
 
   const players = playerMapping(room)
   
-  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players, phase: room.phase });
+  send(ws, { type: "joined", token: token, code: code, you: ws.data.playerId, hostId: ws.data.playerId, players: players, phase: room.phase, mode: room.mode, theme: room.theme });
   startSync(thisPlayer)
 }
 
 function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMessage, { type: "join_room" }>){
-    if (typeof msg.name !== "string") {
+  if (typeof msg.name !== "string") {
     send(ws, { type: "error", message: "invalid name" });
     return;
   }
@@ -258,17 +300,17 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
 
     const players = playerMapping(room)
-    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase })
+    send(ws, { type: "joined", code: code, token: seat.token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase, mode: room.mode, theme: room.theme })
     startSync(seat, () => {
-      // If they have dnf set, let them just wait in the lobby for the results
-      if(seat.dnf) return;
 
       if (room.phase === "countdown" || room.phase === "racing"){
-        send(ws, { type: "countdown", seed: room.seed!, mode: room.mode!, startAt: room.startAt! + seat.sync!.offset})
+        seat.dnf = undefined // Indicating they're back in the race
+        send(ws, { type: "countdown", seed: room.seed!, mode: room.mode, startAt: room.startAt! + seat.sync!.offset})
         send(ws, { type: "resume", keys: seat.keystrokes })
 
       } else if (room.phase === "results"){
-        send(ws, { type: "results", results: room.results })
+        // DNF or not, they're in the results so send it to them
+        send(ws, { type: "results", results: room.results, mode: room.mode })
       }
     })
     return;
@@ -320,8 +362,8 @@ function handleJoinRoom(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMess
 
   const players = playerMapping(room)
 
-  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase });
-  publish(ws, roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players })
+  send(ws, { type: "joined", code: code, token: token, you: ws.data.playerId, hostId: room.hostId, players: players, phase: room.phase, mode: room.mode, theme: room.theme });
+  publish(ws, roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
   startSync(thisPlayer)
 
 }
@@ -366,11 +408,31 @@ function handlePickAvatar(ws: ServerWebSocket<SocketData>, msg: Extract<ClientMe
     player.avatar = msg.avatar
     const players = playerMapping(room)
     
-    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players:  players })
+    broadcast(roomTopic(code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
 }
 
 
 function handleLeaveRoom(ws: ServerWebSocket<SocketData>){
+    const code = ws.data.roomCode
+    if (!code) return;
+
+    const room = rooms.get(code)
+    if (!room) return;
+
+    const player = room.players.get(ws.data.playerId)
+    if(!player || player.ws !== ws) return;
+
+    // We clear room and unsubscribe so the leaver doesn't get
+    // the lobby_update broadcast
+    clearTimeout(player.graceTimer)
+    ws.unsubscribe(roomTopic(code))
+
+    ws.data.roomCode = undefined
+    removePlayer(room, player)
+
+}
+
+function handleDisconnect(ws: ServerWebSocket<SocketData>){
     const code = ws.data.roomCode
     if (!code) return;
 
@@ -398,7 +460,7 @@ function graceExpired(room: Room, player: Player){
     player.dnf = true
     broadcast(roomTopic(room.code), { type: "player_status", id: player.id, name: player.name, status: "dnf" })
 
-    if(room.mode?.kind === "passage" && Array.from(room.players.values()).every(p => p.finishedAt !== undefined || p.dnf)){
+    if(room.mode.kind === "passage" && Array.from(room.players.values()).every(p => p.finishedAt !== undefined || p.dnf)){
       endRace(room, room.code)
     }
   } else {
@@ -406,7 +468,7 @@ function graceExpired(room: Room, player: Player){
   }
 }
 
-function removePlayer(room: Room, player: Player){
+export function removePlayer(room: Room, player: Player){
   room.players.delete(player.id)
 
     if (room.players.size === 0) {
@@ -421,7 +483,7 @@ function removePlayer(room: Room, player: Player){
     }
 
     const players = playerMapping(room)
-    broadcast(roomTopic(room.code), { type: "lobby_update", hostId: room.hostId, players: players })
+    broadcast(roomTopic(room.code), { type: "lobby_update", hostId: room.hostId, players: players, mode: room.mode, theme: room.theme })
 }
 
 
@@ -480,8 +542,14 @@ function handleMessage(ws: ServerWebSocket<SocketData>, raw: string | Buffer<Arr
         case "pick_avatar":
             handlePickAvatar(ws, msg);
             break;
-          case "ready":
+        case "ready":
             handleReadyUp(ws, msg);
+            break;
+        case "leave_room":
+            handleLeaveRoom(ws);
+            break;
+        case "settings":
+            handleSettings(ws, msg);
             break;
 
         default:

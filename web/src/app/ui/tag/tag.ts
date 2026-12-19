@@ -5,7 +5,9 @@ import { Component, input } from '@angular/core';
 // night: lime, smaller, no border, for "you" on the race's Standings.
 // ready / waiting: a lobby row's state (design 03c). ready is filled card white; waiting is dashed.
 // night-outline: lime outline on night, for "you" on a hidden result row.
-export type TagVariant = 'outline' | 'solid' | 'accent' | 'night' | 'night-outline' | 'ready' | 'waiting';
+// dnf: like solid, but always ink on paper, since it sits on a player colour (text there is ink in
+// either register, as on lime). For a result row whose racer didn't finish.
+export type TagVariant = 'outline' | 'solid' | 'accent' | 'night' | 'night-outline' | 'ready' | 'waiting' | 'dnf';
 
 const classes =
   'inline-flex items-center font-mono leading-[1.3] whitespace-nowrap text-fg rounded-tag ' +
@@ -23,7 +25,10 @@ const classes =
   'data-[variant=night-outline]:border-[1.5px] data-[variant=night-outline]:border-q-lime ' +
   'data-[variant=night-outline]:rounded-[5px] data-[variant=night-outline]:px-[7px] data-[variant=night-outline]:py-[2px] ' +
   'data-[variant=ready]:font-medium data-[variant=ready]:bg-q-card data-[variant=ready]:px-[9px] ' +
-  'data-[variant=waiting]:border-dashed data-[variant=waiting]:px-[9px]';
+  'data-[variant=waiting]:border-dashed data-[variant=waiting]:px-[9px] ' +
+  'data-[variant=dnf]:text-[13px] data-[variant=dnf]:font-medium data-[variant=dnf]:tracking-[0.1em] ' +
+  'data-[variant=dnf]:uppercase data-[variant=dnf]:bg-q-ink data-[variant=dnf]:text-q-paper ' +
+  'data-[variant=dnf]:border-0 data-[variant=dnf]:px-[10px] data-[variant=dnf]:py-[6px]';
 
 @Component({
   selector: 'app-tag',

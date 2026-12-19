@@ -7,8 +7,8 @@ import {
   passageRuleset,
   replay,
   timerRuleset,
-  type Keystroke,
 } from '@qlack/engine';
+import { toKeystroke } from '../keystroke';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
 import { modeLabel } from '../ui/mode-label';
@@ -148,7 +148,7 @@ export class Race {
     return racers.map(({ d, ...r }) => ({ ...r, progress: scale(d) }));
   });
 
-  // "BR6X · passage · medium"
+  // "BR6X · Passage · medium"
   protected readonly meta = computed(() => {
     const race = this.room.race();
     return race ? `${this.room.code()} · ${modeLabel(race.mode)}` : '';
@@ -226,12 +226,4 @@ export class Race {
     this.socket.send({ type: 'keys', keys: this.pending });
     this.pending = [];
   }
-}
-
-// A browser key as an engine keystroke, or null for keys the race ignores.
-function toKeystroke(key: string, t: number): Keystroke | null {
-  if (key === ' ') return { kind: 'space', t };
-  if (key === 'Backspace') return { kind: 'backspace', t };
-  if (key.length === 1) return { kind: 'char', char: key, t };
-  return null;
 }

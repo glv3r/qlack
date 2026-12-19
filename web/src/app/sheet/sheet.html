@@ -156,4 +156,23 @@
       <app-result-row [rank]="3" name="nadia" avatar="tab" color="sky" [wpm]="81" [acc]="91" size="lg" />
     </div>
   </section>
+  <!-- The four race themes: the same race parts, repainted by data-theme alone. -->
+  @for (theme of themes; track theme) {
+    <section data-register="quiet" [attr.data-theme]="theme" class="flex flex-col gap-7 p-page-gutter">
+      <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Race theme · {{ theme }}</h3>
+      <div class="flex justify-between items-start">
+        <app-word-counter [value]="3" [total]="12" meta="words" />
+        <app-standings [wpms]="[112, 97, 81]" [you]="1" />
+      </div>
+      <app-passage [words]="raceWords" [current]="3" [others]="[{ wordIndex: 6, charIndex: 2, color: 'pink', avatar: 'bksp' }]" />
+    </section>
+  }
+  <!-- Confetti fires from a point: here, the middle of the button. -->
+  <section class="col-span-full flex flex-col gap-4 p-page-gutter">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Confetti</h3>
+    <div>
+      <button appButton (click)="burst($event)">Fire confetti</button>
+    </div>
+  </section>
 </div>
+<app-confetti />

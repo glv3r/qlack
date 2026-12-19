@@ -11,7 +11,7 @@ const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 
 // Two states, for the reveal:
 // - hidden: still dark. Night card, a dashed "?" key and a blank bar where the name goes.
 //   The WPM already shows (it's on the standings anyway); who it belongs to doesn't.
-// - revealed: the racer's colour, their key in card white, name, accuracy and WPM.
+// - revealed: the racer's colour, their key in card white, name, accuracy (or DNF) and WPM.
 // Two sizes: lg during the reveal (hidden rows are always lg), md for a settled list.
 // Columns: place · key · name · accuracy · WPM.
 @Component({
@@ -44,7 +44,11 @@ const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 
           <app-tag>you</app-tag>
         }
       </span>
-      <span class="font-mono" [class]="lg() ? 'text-[18px]' : 'text-[17px]'">{{ acc() | number: '1.0-0' }}% acc</span>
+      @if (dnf()) {
+        <span><app-tag variant="dnf">dnf</app-tag></span>
+      } @else {
+        <span class="font-mono" [class]="lg() ? 'text-[18px]' : 'text-[17px]'">{{ acc() | number: '1.0-0' }}% acc</span>
+      }
       <span class="font-mono text-right">
         <span class="font-medium" [class]="lg() ? 'text-[48px]' : 'text-[40px]'">{{ wpm() | number: '1.0-0' }}</span>
         <span [class]="lg() ? 'text-[15px]' : 'text-[14px]'"> wpm</span>
@@ -66,6 +70,8 @@ export class ResultRow {
   // Accuracy as a percentage, 0–100.
   readonly acc = input.required<number>();
   readonly you = input(false);
+  // Didn't finish (dropped and never came back): a DNF tag in place of accuracy.
+  readonly dnf = input(false);
   readonly hidden = input(false);
   readonly size = input<'md' | 'lg'>('md');
 
