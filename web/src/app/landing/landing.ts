@@ -10,12 +10,13 @@ import { Button } from '../ui/button/button';
 import { Card } from '../ui/card/card';
 import { Header } from '../ui/header/header';
 import { Input } from '../ui/input/input';
+import { Ribbon } from '../ui/ribbon/ribbon';
 
 // The landing page at /: pick a name, then create a room or join one by code.
 // Also at /r/Q7KX, a room link: the same page with the code already filled in.
 @Component({
   selector: 'app-landing',
-  imports: [Button, Card, FormsModule, Header, Input],
+  imports: [Button, Card, FormsModule, Header, Input, Ribbon],
   templateUrl: './landing.html',
 })
 export class Landing {

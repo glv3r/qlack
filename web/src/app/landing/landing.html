@@ -3,14 +3,18 @@
      gutters, the card column, the headline. Heights (dvh) drive the vertical things: spacing, field and
      button heights, so a short laptop gets tighter spacing instead of a cut-off card.
      At 1440 × 900 it lands on the design size: gutter 72, card 518, headline 96, controls 68 and 80. -->
-<div class="[--g:clamp(48px,5vw,120px)]">
-  <!-- The shared header, with the landing's gutter and a padding that follows the screen height. -->
-  <app-header class="px-(--g)! py-[clamp(24px,4dvh,48px)]!" />
+<div class="relative min-h-dvh [--g:clamp(48px,5vw,120px)]">
+  <!-- The racing ribbon, along the bottom of the page. The header and main are "relative" and come after it,
+       so they sit on top, and its end is hidden under the card. -->
+  <app-ribbon [card]="card" />
 
-  <!-- Two columns: the hero on the left, the form card on the right. The space under the hero is
-       for the racing-ribbon animation (GLO-242), which will sit behind the page, not in this grid. -->
+  <!-- The shared header, with the landing's gutter and a padding that follows the screen height. -->
+  <app-header class="relative px-(--g)! py-[clamp(24px,4dvh,48px)]!" />
+
+  <!-- Two columns: the hero on the left, the form card on the right. The ribbon runs
+       through the space under the hero. -->
   <main
-    class="grid grid-cols-[minmax(0,1fr)_clamp(400px,36vw,680px)] gap-(--g) items-center
+    class="relative grid grid-cols-[minmax(0,1fr)_clamp(400px,36vw,680px)] gap-(--g) items-center
            px-(--g) pt-[clamp(16px,5.33dvh,72px)]"
   >
     <div>
@@ -31,67 +35,70 @@
       </p>
     </div>
 
-    <app-card class="flex flex-col gap-[clamp(18px,3.1dvh,36px)] p-[clamp(28px,2.8vw,54px)]!">
-      <label class="flex flex-col gap-[10px]">
-        <span class="font-mono text-[13px] tracking-widest uppercase">Your name</span>
-        <input
-          appInput
-          id="name"
-          name="name"
-          maxlength="16"
-          class="h-[clamp(56px,7.56dvh,84px)]! text-[length:clamp(22px,3.1dvh,34px)]!"
-          [(ngModel)]="name"
-        />
-      </label>
+    <!-- The wrapper is what the ribbon measures: #card on <app-card> would give the component, not its element. -->
+    <div #card>
+      <app-card class="flex flex-col gap-[clamp(18px,3.1dvh,36px)] p-[clamp(28px,2.8vw,54px)]!">
+        <label class="flex flex-col gap-[10px]">
+          <span class="font-mono text-[13px] tracking-widest uppercase">Your name</span>
+          <input
+            appInput
+            id="name"
+            name="name"
+            maxlength="16"
+            class="h-[clamp(56px,7.56dvh,84px)]! text-[length:clamp(22px,3.1dvh,34px)]!"
+            [(ngModel)]="name"
+          />
+        </label>
 
-      <button
-        appButton
-        variant="primary"
-        size="lg"
-        class="w-full h-[clamp(64px,8.9dvh,98px)]! text-[length:clamp(22px,3.1dvh,34px)]!"
-        [disabled]="!name().trim()"
-        (click)="create()"
-      >
-        Create room <span aria-hidden="true">→</span>
-      </button>
-
-      <!-- A rule either side of the label. -->
-      <div class="flex items-center gap-[14px]" aria-hidden="true">
-        <span class="flex-1 h-[2px] bg-line"></span>
-        <span class="font-mono text-[13px] tracking-widest uppercase">or join one</span>
-        <span class="flex-1 h-[2px] bg-line"></span>
-      </div>
-
-      <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-[14px]">
-        <input
-          appInput
-          variant="code"
-          id="code"
-          name="code"
-          placeholder="Room code"
-          maxlength="4"
-          aria-label="Room code"
-          class="h-[clamp(56px,7.56dvh,84px)]! text-[length:clamp(18px,2.45dvh,27px)]!"
-          [(ngModel)]="code"
-        />
         <button
           appButton
-          variant="accent"
-          class="h-[clamp(56px,7.56dvh,84px)]! px-[clamp(24px,2.36vw,38px)]! text-[length:clamp(20px,2.67dvh,29px)]!"
-          [disabled]="!name().trim() || code().length < 4"
-          (click)="join()"
+          variant="primary"
+          size="lg"
+          class="w-full h-[clamp(64px,8.9dvh,98px)]! text-[length:clamp(22px,3.1dvh,34px)]!"
+          [disabled]="!name().trim()"
+          (click)="create()"
         >
-          Join
+          Create room <span aria-hidden="true">→</span>
         </button>
-      </div>
 
-      <div class="flex flex-col gap-2">
-        <p class="font-mono text-[13px] leading-[1.5] text-fg-muted">
-          Rooms hold up to 8 racers and close when the last one leaves.
-        </p>
-        <!-- Always in the page so screen readers announce new text; empty (and 0px tall) when there's no error. -->
-        <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
-      </div>
-    </app-card>
+        <!-- A rule either side of the label. -->
+        <div class="flex items-center gap-[14px]" aria-hidden="true">
+          <span class="flex-1 h-[2px] bg-line"></span>
+          <span class="font-mono text-[13px] tracking-widest uppercase">or join one</span>
+          <span class="flex-1 h-[2px] bg-line"></span>
+        </div>
+
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-[14px]">
+          <input
+            appInput
+            variant="code"
+            id="code"
+            name="code"
+            placeholder="Room code"
+            maxlength="4"
+            aria-label="Room code"
+            class="h-[clamp(56px,7.56dvh,84px)]! text-[length:clamp(18px,2.45dvh,27px)]!"
+            [(ngModel)]="code"
+          />
+          <button
+            appButton
+            variant="accent"
+            class="h-[clamp(56px,7.56dvh,84px)]! px-[clamp(24px,2.36vw,38px)]! text-[length:clamp(20px,2.67dvh,29px)]!"
+            [disabled]="!name().trim() || code().length < 4"
+            (click)="join()"
+          >
+            Join
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p class="font-mono text-[13px] leading-[1.5] text-fg-muted">
+            Rooms hold up to 8 racers and close when the last one leaves.
+          </p>
+          <!-- Always in the page so screen readers announce new text; empty (and 0px tall) when there's no error. -->
+          <p role="alert" class="font-mono text-[16px] text-fg">{{ error() }}</p>
+        </div>
+      </app-card>
+    </div>
   </main>
 </div>

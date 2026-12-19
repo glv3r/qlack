@@ -50,6 +50,7 @@
   --color-q-night-shadow: #4a463e;
   --color-q-night-deep: #0a0907;
   --color-q-error: #c9645a;
+  --color-q-typo: #d23a2b; /* a wrong letter on paper; q-error is the one for night */
 
   /* Race themes: the other three dark surfaces. Each sets five colours (background, card, rules,
      untyped words, small labels); typed words, carets and player colours are the same on all of them. */
