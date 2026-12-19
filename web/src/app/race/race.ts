@@ -14,6 +14,7 @@ import { Socket } from '../net/socket';
 import { modeLabel } from '../ui/mode-label';
 import { Viewport } from '../viewport';
 import { OtherCaret, Passage } from '../ui/passage/passage';
+import { Pill } from '../ui/pill/pill';
 import { ProgressRail, RailRacer } from '../ui/progress-rail/progress-rail';
 import { RacePaused } from '../ui/race-paused/race-paused';
 import { Standings } from '../ui/standings/standings';
@@ -28,10 +29,14 @@ const MAX_BATCH = 50;
 // The race at /race, from the design's "05 Race" (ui_kits/qlack-web/Race.jsx). Quiet register.
 @Component({
   selector: 'app-race',
-  imports: [Passage, ProgressRail, RacePaused, Standings, StatusPanel, WordCounter],
+  imports: [Passage, Pill, ProgressRail, RacePaused, Standings, StatusPanel, WordCounter],
   templateUrl: './race.html',
   // Typing goes to the whole page: there's no input box to focus.
-  host: { '(document:keydown)': 'onKey($event)' },
+  // Caps Lock is read on keyup too: a Mac only sends a keyup when you turn it off.
+  host: {
+    '(document:keydown)': 'readCapsLock($event); onKey($event)',
+    '(document:keyup)': 'readCapsLock($event)',
+  },
 })
 export class Race {
   protected readonly room = inject(Room);
@@ -191,6 +196,14 @@ export class Race {
         this.flush();
       }
     });
+  }
+
+  // Capitals are wrong letters (every word is lowercase), so say why everything is going red.
+  // Browsers only tell us about Caps Lock as part of a key event, so this is as of the last key.
+  protected readonly capsLock = signal(false);
+
+  protected readCapsLock(e: KeyboardEvent) {
+    this.capsLock.set(e.getModifierState('CapsLock'));
   }
 
   protected onKey(e: KeyboardEvent) {

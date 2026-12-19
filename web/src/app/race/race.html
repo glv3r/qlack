@@ -1,7 +1,9 @@
 <!-- Quiet register: data-register remaps the roles to night and paints the page.
      data-theme then swaps night's colours for the room's theme (the host's pick on /setup).
-     The rail runs along the bottom, inside the gutters. -->
-<div data-register="quiet" [attr.data-theme]="room.theme()" class="relative h-dvh grid place-items-center px-race-gutter">
+     The rail runs along the bottom, inside the gutters.
+     minmax(0,1fr): the column is as wide as the window allows. Left to itself, a grid column grows
+     to fit the passage's full 1152px, which ran off the right edge under 1280px. -->
+<div data-register="quiet" [attr.data-theme]="room.theme()" class="relative h-dvh grid grid-cols-[minmax(0,1fr)] place-items-center px-race-gutter">
   <!-- Top left, as in the design: race-gutter in, 48px down.
        Hidden until the race is known: after a refresh it arrives ~1.5s later, with resume. -->
   @if (room.race()) {
@@ -20,6 +22,12 @@
     />
   }
   <app-passage [words]="state().words" [current]="state().wordIndex" [others]="others()" [blurred]="offline()" />
+  <!-- Just under the passage, where you're already looking. Absolute, so the words don't move. -->
+  <div role="status" class="absolute left-1/2 top-[calc(50%+120px)] -translate-x-1/2">
+    @if (capsLock() && !offline()) {
+      <app-pill>Caps Lock is on</app-pill>
+    }
+  </div>
   <app-progress-rail class="absolute inset-x-race-gutter bottom-[40px]" [racers]="rail()" [disconnected]="offline()" />
   <!-- The connection dropped: say so over the passage, and what the server kept. -->
   @if (offline()) {
