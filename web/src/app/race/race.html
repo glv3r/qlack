@@ -30,4 +30,8 @@
       meta="seat held for 8s"
     />
   }
+  <!-- The window got too small: your race is paused, everyone else's isn't. -->
+  @if (paused()) {
+    <app-race-paused [progress]="pausedLine()" />
+  }
 </div>

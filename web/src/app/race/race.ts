@@ -12,8 +12,10 @@ import { toKeystroke } from '../keystroke';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
 import { modeLabel } from '../ui/mode-label';
+import { Viewport } from '../viewport';
 import { OtherCaret, Passage } from '../ui/passage/passage';
 import { ProgressRail, RailRacer } from '../ui/progress-rail/progress-rail';
+import { RacePaused } from '../ui/race-paused/race-paused';
 import { Standings } from '../ui/standings/standings';
 import { StatusPanel } from '../ui/status-panel/status-panel';
 import { WordCounter } from '../ui/word-counter/word-counter';
@@ -26,7 +28,7 @@ const MAX_BATCH = 50;
 // The race at /race, from the design's "05 Race" (ui_kits/qlack-web/Race.jsx). Quiet register.
 @Component({
   selector: 'app-race',
-  imports: [Passage, ProgressRail, Standings, StatusPanel, WordCounter],
+  imports: [Passage, ProgressRail, RacePaused, Standings, StatusPanel, WordCounter],
   templateUrl: './race.html',
   // Typing goes to the whole page: there's no input box to focus.
   host: { '(document:keydown)': 'onKey($event)' },
@@ -34,6 +36,8 @@ const MAX_BATCH = 50;
 export class Race {
   protected readonly room = inject(Room);
   private readonly socket = inject(Socket);
+  // Too small to race in: the paused screen covers the race and keys don't count.
+  protected readonly paused = inject(Viewport).tooSmall;
 
   // The connection dropped mid-race (the server holds the seat for 8s, server/index.ts),
   // or it's back (or the page was refreshed) but the server hasn't sent resume yet.
@@ -153,6 +157,12 @@ export class Race {
     const race = this.room.race();
     return race ? `${this.room.code()} · ${modeLabel(race.mode)}` : '';
   });
+  // The paused screen's top line, with how far you are: "… · 41 / 96 words", or "… · 12s left".
+  protected readonly pausedLine = computed(() => {
+    if (!this.room.race()) return '';
+    const { value, total } = this.counter();
+    return `${this.meta()} · ${total === undefined ? `${value}s left` : `${value} / ${total} words`}`;
+  });
 
   constructor() {
     // No race (a refresh, or typing the URL): back to the lobby.
@@ -188,6 +198,7 @@ export class Race {
     if (!race || this.done) return;
     // Offline: the server can't get these keys, so don't move the caret for them either.
     if (this.offline()) return;
+    if (this.paused()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return; // leave shortcuts alone (⌘R, ⌘L…)
 
     // One clock reading for both: the engine wants time since the start, the server the raw time.

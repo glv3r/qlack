@@ -23,7 +23,9 @@ Daniel is learning by building, in very small steps.
 - GLO-241 done: results reveal (GSAP flips, Space to skip, scroll-with-the-flips for a full room), settled page (lobby-style scrolling list), Rematch / Leave room (`rematch`, `leave_room` on the server), winner keycap confetti (`ui/confetti`), `mode` on `results`.
 - UI changes from the design file, done so far: responsive landing and picker (`ui/fit-scale.ts`), lobby direction D (ticket + solo warm-up), and race themes (host picks on `/setup`, sent as `settings`; the server keeps `mode` and `theme` on the room; `data-theme` repaints the race and warm-up).
 - `/setup` also has "← back" (to `/pick?change`, where having a key doesn't send you straight on) and scales like the picker and lobby.
+- Too-small screen (under 1024 × 768, `viewport.ts`): shown over every page by `app.html`, with the page kept alive underneath; the race shows its own paused version and ignores keys. Room links work: `/r/CODE` is the landing page with the code filled in (`room-link.ts`), and small screens get a "Joining CODE?" card.
 - **Now:** those UI changes are done. Next: GLO-242 (landing ribbons), Backlog.
+- Server, later: a passage race waits for every connected racer, so one who is paused or stops typing holds up the results.
 - Warm-up later: a shared line and other racers' carets (needs the server).
 - **Carried forward** (in GLO-242's description): confetti physics (maybe GSAP Physics2D), ties for 1st.
 - Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.

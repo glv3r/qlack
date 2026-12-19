@@ -10,6 +10,8 @@ import { Sheet } from './sheet/sheet';
 
 export const routes: Routes = [
   { path: '', component: Landing },
+  // A room link: the landing page with the code filled in (room-link.ts).
+  { path: 'r/:code', component: Landing },
   { path: 'pick', component: Pick },
   { path: 'setup', component: Setup },
   { path: 'lobby', component: Lobby },

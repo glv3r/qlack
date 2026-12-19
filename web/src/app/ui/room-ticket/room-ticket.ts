@@ -1,4 +1,5 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { RoomLink } from '../../room-link';
 import { Button } from '../button/button';
 
 // The room code folded into a ticket, from the design's lobby direction D (03c–03f).
@@ -30,14 +31,14 @@ import { Button } from '../button/button';
     <span aria-hidden="true" class="self-stretch my-[18px] border-l-3 border-dashed border-q-ink"></span>
 
     <div class="flex-1 min-w-0 flex flex-col gap-[6px] font-mono">
-      <span class="text-[16px] whitespace-nowrap overflow-hidden text-ellipsis">{{ link() }}</span>
+      <span class="text-[16px] whitespace-nowrap overflow-hidden text-ellipsis">{{ link.text() }}</span>
       <!-- "link copied" takes the seats line's place for a moment after Copy link. -->
-      <span class="text-[14px]" [class]="copied() ? 'font-medium' : 'text-q-ink-2'" aria-live="polite">
-        {{ copied() ? 'link copied' : seatsLine() }}
+      <span class="text-[14px]" [class]="link.copied() ? 'font-medium' : 'text-q-ink-2'" aria-live="polite">
+        {{ link.copied() ? 'link copied' : seatsLine() }}
       </span>
     </div>
 
-    <button appButton size="sm" class="px-[22px]! text-[20px]!" (click)="copy()">Copy link</button>
+    <button appButton size="sm" class="px-[22px]! text-[20px]!" (click)="link.copy()">Copy link</button>
   `,
   host: {
     class:
@@ -50,24 +51,10 @@ export class RoomTicket {
   // Seats left in the room.
   readonly open = input.required<number>();
 
-  // Same link as RoomCode's. There's no /r/:code route yet; the link is for show.
-  protected readonly link = computed(() => `${location.host}/r/${this.code()}`);
+  protected readonly link = new RoomLink(this.code, 1600); // "link copied" for 1.6s, per the design
   protected readonly seatsLine = computed(() => {
     const n = this.open();
     if (n === 0) return 'room full';
     return `${n} open ${n === 1 ? 'seat' : 'seats'} left`;
   });
-
-  protected readonly copied = signal(false);
-
-  protected async copy() {
-    // The browser can refuse (no permission, not a secure page): then say nothing.
-    try {
-      await navigator.clipboard.writeText(this.link());
-    } catch {
-      return;
-    }
-    this.copied.set(true);
-    setTimeout(() => this.copied.set(false), 1600); // 1.6s, per the design
-  }
 }

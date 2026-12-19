@@ -1,1 +1,11 @@
-<router-outlet />
+<!-- The page stays alive under the too-small screen, so a name you typed or a race you're in is
+     still there when the window grows back. invisible keeps its layout but takes it out of reach
+     (no clicks, no focus); the fixed height stops it scrolling behind.
+     overflow-x-clip always: on a phone, a page wider than the screen makes innerWidth grow to
+     match, so the too-small screen would show the wrong width. -->
+<div class="overflow-x-clip" [class]="viewport.tooSmall() ? 'invisible h-dvh overflow-y-clip' : ''">
+  <router-outlet (activate)="onPage($event)" />
+</div>
+@if (viewport.tooSmall() && !racing()) {
+  <app-too-small [roomCode]="linkCode()" />
+}

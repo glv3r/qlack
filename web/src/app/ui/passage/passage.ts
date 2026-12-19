@@ -3,6 +3,7 @@ import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef,
 import type { Word } from '@qlack/engine';
 import { gsap } from 'gsap';
 import { Avatar } from '../avatar/avatar';
+import { Viewport } from '../../viewport';
 import { PlayerColor, playerFill } from '../player-color';
 
 // Someone else's position: which word, how many letters into it, and who they are.
@@ -84,6 +85,7 @@ export class Passage {
 
   protected readonly otherBar = 'absolute -left-px top-[5px] w-[2px] h-[32px] rounded-[1px] opacity-70 ' + playerFill;
 
+  private readonly viewport = inject(Viewport);
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
   // Holds the passage's tweens, so leaving the race stops them all at once.
   private readonly anims = gsap.context(() => {});
@@ -127,6 +129,7 @@ export class Passage {
     let lastY: number | null = null;
     afterRenderEffect(() => {
       this.view(); // re-run whenever the words or your position change
+      this.viewport.width(); // and when the window's width does, as the words wrap differently
       const field = this.field().nativeElement;
       const word = field.querySelector<HTMLElement>('[data-current]');
       if (!word) return;
