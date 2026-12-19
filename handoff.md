@@ -1,6 +1,6 @@
 # Qlack handoff
 
-Written 19 December 2026. Branch `web`, caught up with `main`. [PR #2](https://github.com/glv3r/qlack/pull/2) merged everything up to the room links (`bd258bb`). Uncommitted: the GLO-242 ribbon, this file and `CLAUDE.md`.
+Written 19 December 2026. Branch `web`, caught up with `main`. [PR #2](https://github.com/glv3r/qlack/pull/2) merged everything up to the room links (`bd258bb`). The GLO-242 ribbon is committed (`07ef58e`). Uncommitted: the new confetti fall, this file and `CLAUDE.md`.
 
 Read `CLAUDE.md` first: it has the working rules. In short:
 - Claude writes `web/`. Daniel writes `engine/` and `server/`, and Claude explains and reviews there.
@@ -38,7 +38,7 @@ Checked on 19 December: the engine, server and web typechecks pass, and `bun tes
 
 ## Next step: GLO-242
 
-Work continues on `web` (Daniel's choice). The ribbon is finished (all five steps below). What's left in the ticket is the two items carried from GLO-241.
+Work continues on `web` (Daniel's choice). The ribbon is finished (all five steps below). The confetti is done too. What's left in the ticket is ties for 1st.
 
 **What to build:** a curving ribbon of grey text along the bottom of the landing page. Four avatar chips race along it and paint the text in their colour. It loops every 8 seconds.
 
@@ -58,7 +58,7 @@ Work continues on `web` (Daniel's choice). The ribbon is finished (all five step
 5. The loop and fade (**done**; it pauses behind the too-small screen)
 
 **Also in the ticket, carried from GLO-241:**
-- **Confetti physics:** Daniel wants the fall to look more real. Try GSAP Physics2D, or retune drag and gravity.
+- **Confetti physics (done):** the keys fall with GSAP's Physics2D instead of our own drag maths, so they keep speeding up. Daniel compared both and chose this one.
 - **Ties for 1st:** `endRace` ranks by position, so equal WPM still gives ranks 1 and 2. It needs a server change (Daniel), then a decision on the headline and winner card.
 
 ## Still open
