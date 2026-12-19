@@ -1,14 +1,18 @@
 import { Component, DestroyRef, ElementRef, inject } from '@angular/core';
 import { gsap } from 'gsap';
+import { Physics2DPlugin } from 'gsap/Physics2DPlugin';
+
+gsap.registerPlugin(Physics2DPlugin);
 
 // Keycap confetti, from the design's "06c Results — winner's view" (its makeC script).
 // Tiny keycaps in the player palette, some printed with the winner's name, burst from a point
-// (the winner's card), shot up from both bottom corners and rained from the top. Gone in about 5s.
+// (the winner's card), shot up from both bottom corners and rained from the top. Gone in about 4s.
+// They're solid little blocks, so they fall like it: GSAP's Physics2D keeps them speeding up all the way down.
 // Only the winner's screen fires it. With reduced motion it never fires: the card's stamp says it instead.
 
 // The pieces: ink outline, a hard drop shadow, mono letters. Size, radius and font size are per piece.
 const PIECE =
-  'absolute left-0 top-0 box-border flex items-center justify-center opacity-0 will-change-transform ' +
+  'absolute left-0 top-0 box-border flex items-center justify-center will-change-transform ' +
   'border-[2.5px] border-q-ink shadow-[0_3px_0_var(--color-q-ink)] font-mono font-medium leading-none text-q-ink';
 // Every player colour, each written out in full so Tailwind can find it.
 const FILLS = ['bg-q-lime', 'bg-q-pink', 'bg-q-sky', 'bg-q-lilac', 'bg-q-orange', 'bg-q-mint', 'bg-q-sun', 'bg-q-magenta'];
@@ -16,24 +20,11 @@ const FILLS = ['bg-q-lime', 'bg-q-pink', 'bg-q-sky', 'bg-q-lilac', 'bg-q-orange'
 // The design's 160 (a quarter burst, half cannons, a quarter rain), then extra rain on top.
 const MIXED = 160;
 const COUNT = 500;
-const GRAVITY = 900; // px/s²
-const LIFE = 5; // seconds each piece is on screen; it fades over the last one
 
 // The same "random" every time, as in the design: a hash of the piece number i and a slot n.
 const rnd = (i: number, n: number) => {
   const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
   return x - Math.floor(x);
-};
-
-type Piece = {
-  el: HTMLElement;
-  x0: number; y0: number; // start
-  vx: number; vy: number; // launch speed, px/s
-  ox: number; // extra sideways spread in the first quarter second (burst pieces only)
-  k: number; // air drag: higher slows the launch sooner
-  delay: number; // seconds before it appears
-  r0: number; vr: number; // start angle, spin in deg/s
-  wob: number; // phase of the side-to-side wobble
 };
 
 @Component({
@@ -59,63 +50,83 @@ export class Confetti {
     const W = innerWidth;
     const H = innerHeight;
     const letters = name.replace(/\s/g, '').toUpperCase() || 'Q';
-    const pieces: Piece[] = [];
+    const all = gsap.timeline({ onComplete: () => this.stop?.() });
 
-    for (let i = 0; i < COUNT; i++) {
+    // Make every key, put them all on the page, then have GSAP measure them all (it remembers the answers).
+    // Measuring and moving them one by one would make the browser redo its layout 500 times.
+    const keys = Array.from({ length: COUNT }, (_, i) => {
+      const size = 16 + Math.round(rnd(i, 1) * 14);
       const el = document.createElement('div');
-      const s = 16 + Math.round(rnd(i, 1) * 14);
-      el.className = `${PIECE} ${FILLS[i % FILLS.length]}`;
-      el.style.width = el.style.height = `${s}px`;
-      el.style.borderRadius = `${Math.round(s * 0.22)}px`;
-      el.style.fontSize = `${Math.round(s * 0.5)}px`;
+      el.className = `${PIECE} ${FILLS[Math.floor(rnd(i, 9) * FILLS.length)]}`;
+      el.style.width = el.style.height = `${size}px`;
+      el.style.borderRadius = `${Math.round(size * 0.22)}px`;
+      el.style.fontSize = `${Math.round(size * 0.5)}px`;
       if (i % 3 === 0) el.textContent = letters[Math.floor(i / 3) % letters.length];
+      return { el, size };
+    });
+    this.host.append(...keys.map((key) => key.el));
+    keys.forEach((key) => gsap.getProperty(key.el, 'x'));
 
-      const p: Piece = { el, x0: 0, y0: 0, vx: 0, vy: 0, ox: 0, k: 2.2, delay: 0, r0: rnd(i, 5) * 360, vr: (rnd(i, 6) - 0.5) * 720, wob: rnd(i, 7) * 6.28 };
+    keys.forEach(({ el, size }, i) => {
+      // Bigger keys look closer, so they fall faster: 750 to 1150 px/s².
+      const gravity = 750 + ((size - 16) / 14) * 400;
+
+      // Where it starts, how fast it's launched (px/s; up is negative), and when (seconds).
+      let from: { x: number; y: number };
+      let vx: number;
+      let vy: number;
+      let delay = 0;
       const kind = i < MIXED ? i % 4 : 3; // past the design's mix, every piece is rain
       if (kind === 0) {
         // Burst: up and out from the card.
-        const ang = -Math.PI / 2 + (rnd(i, 2) - 0.5) * 2.3;
-        const sp = 450 + rnd(i, 3) * 520;
-        Object.assign(p, { x0: x, y0: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, ox: (rnd(i, 4) - 0.5) * 320 });
-      } else if (kind === 1 || kind === 2) {
-        // Cannons: fired up and inwards from the bottom corners.
-        const left = kind === 1;
-        const ang = -Math.PI / 2 + (left ? 1 : -1) * (0.35 + rnd(i, 2) * 0.55);
-        const sp = 1250 + rnd(i, 3) * 700;
-        Object.assign(p, { x0: left ? -10 : W + 10, y0: H + 10, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: 1.4, delay: rnd(i, 4) * 0.15 });
+        const angle = -Math.PI / 2 + (rnd(i, 2) - 0.5) * 2.3;
+        const speed = 450 + rnd(i, 3) * 520;
+        from = { x, y };
+        vx = Math.cos(angle) * speed;
+        vy = Math.sin(angle) * speed;
+      } else if (kind === 3) {
+        // Rain: dropped from above the top edge, over a couple of seconds.
+        from = { x: rnd(i, 2) * W, y: -30 - rnd(i, 3) * 160 };
+        vx = (rnd(i, 4) - 0.5) * 120;
+        vy = 0;
+        delay = 0.1 + rnd(i, 8) * 2;
       } else {
-        // Rain: dropped from above the top edge, a little later.
-        Object.assign(p, { x0: rnd(i, 2) * W, y0: -30 - rnd(i, 3) * 160, vx: (rnd(i, 4) - 0.5) * 120, delay: 0.1 + rnd(i, 8) * 0.9 });
+        // Cannons: fired up and inwards from the bottom corners. Choose how high each key goes
+        // (55% to 105% of the screen), then the speed that gets it there.
+        const left = kind === 1;
+        from = { x: left ? -10 : W + 10, y: H + 10 };
+        vy = -Math.sqrt(2 * gravity * H * (0.55 + rnd(i, 3) * 0.5));
+        // Up and back down takes 2·vy/gravity. In that time it crosses 5% to 65% of the screen.
+        const across = W * (0.05 + rnd(i, 2) * 0.6);
+        vx = ((left ? 1 : -1) * across * gravity) / (2 * -vy);
+        delay = rnd(i, 4) * 0.15;
       }
-      pieces.push(p);
-    }
-    this.host.append(...pieces.map((p) => p.el));
 
-    // GSAP's ticker runs once per frame. Each frame puts every piece where the physics says it is
-    // at time t; nothing is stored between frames.
-    const start = gsap.ticker.time;
-    const tick = () => {
-      const t = gsap.ticker.time - start;
-      for (const p of pieces) {
-        const ct = t - p.delay;
-        if (ct < 0 || ct > LIFE) {
-          p.el.style.opacity = '0';
-          continue;
-        }
-        // Launch speed with drag: it fades as e^(-k·t), so f is how far that speed has carried it.
-        const f = (1 - Math.exp(-p.k * ct)) / p.k;
-        const px = p.x0 + p.ox * Math.min(1, ct * 4) + p.vx * f + Math.sin(ct * 3 + p.wob) * 18;
-        // Gravity with the same drag: it falls, settling toward a steady speed of GRAVITY / k.
-        const py = p.y0 + p.vy * f + (GRAVITY / p.k) * (ct - f);
-        p.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${(p.r0 + p.vr * ct).toFixed(1)}deg)`;
-        // Pops in over the first ~0.1s, fades over the last second.
-        p.el.style.opacity = (Math.min(1, ct * 12) * (ct > LIFE - 1 ? LIFE - ct : 1)).toFixed(2);
-      }
-      if (t > LIFE + 1) this.stop?.(); // the last raindrop starts at 1s
-    };
-    gsap.ticker.add(tick);
+      // How long until it's off the bottom of the screen. It leaves by falling out, so nothing has to fade.
+      const drop = H + 50 - from.y;
+      const duration = (-vy + Math.sqrt(vy * vy + 2 * gravity * drop)) / gravity;
+
+      const turned = rnd(i, 5) * 360; // start angle
+      const spin = (rnd(i, 6) - 0.5) * 720; // degrees a second
+
+      gsap.set(el, { ...from, rotation: turned });
+      all.to(
+        el,
+        {
+          duration,
+          ease: 'none', // for the spin; Physics2D ignores eases
+          rotation: turned + spin * duration,
+          // Give it a speed, a direction and gravity, and it works out the path.
+          physics2D: { velocity: Math.hypot(vx, vy), angle: (Math.atan2(vy, vx) * 180) / Math.PI, gravity },
+        },
+        delay,
+      );
+      // The burst starts in plain sight, so its keys grow out of the card.
+      if (kind === 0) all.from(el, { scale: 0, duration: 0.15 }, 0);
+    });
+
     this.stop = () => {
-      gsap.ticker.remove(tick);
+      all.kill();
       this.host.replaceChildren();
       this.stop = undefined;
     };

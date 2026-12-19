@@ -21,13 +21,13 @@ Daniel is learning by building, in very small steps.
 - GLO-239 done: host-only `/setup` (mode in `Room.mode`, sent with `start`), `/lobby` (hero code card, racer rows, Start / Waiting for host), `/countdown` (beats from `startAt - Date.now()`, CountdownNumeral, CountdownSteps in the Header centre slot, racers row).
 - GLO-240 done: `/race` (passage, carets, word counter/timer, standings, progress rail, batched keys), ready-up (server refuses `start` unless 2+ players, all ready), placeholder `/results`, and the disconnected state (`Socket.connected`, night `StatusPanel`, faded passage/rail, auto-reconnect + rejoin with the saved token).
 - GLO-241 done: results reveal (GSAP flips, Space to skip, scroll-with-the-flips for a full room), settled page (lobby-style scrolling list), Rematch / Leave room (`rematch`, `leave_room` on the server), winner keycap confetti (`ui/confetti`), `mode` on `results`.
-- UI changes from the design file, done so far: responsive landing and picker (`ui/fit-scale.ts`), lobby direction D (ticket + solo warm-up), and race themes (host picks on `/setup`, sent as `settings`; the server keeps `mode` and `theme` on the room; `data-theme` repaints the race and warm-up).
+- UI changes from the design file, done: responsive landing and picker (`ui/fit-scale.ts`), lobby direction D (ticket + solo warm-up), and race themes (host picks on `/setup`, sent as `settings`; the server keeps `mode` and `theme` on the room; `data-theme` repaints the race and warm-up).
 - `/setup` also has "← back" (to `/pick?change`, where having a key doesn't send you straight on) and scales like the picker and lobby.
 - Too-small screen (under 1024 × 768, `viewport.ts`): shown over every page by `app.html`, with the page kept alive underneath; the race shows its own paused version and ignores keys. Room links work: `/r/CODE` is the landing page with the code filled in (`room-link.ts`), and small screens get a "Joining CODE?" card.
-- **Now:** those UI changes are done. Next: GLO-242 (landing ribbons), Backlog.
+- **Now:** everything above is merged into `main` (PR #2, 19 December 2026). GLO-242 (landing ribbons) is in progress: the ribbon race (`ui/ribbon`, an 8s loop driven by one `time` signal) and the confetti's new fall (GSAP Physics2D) are done; ties for 1st are left. `handoff.md` has the plan, the ribbon's numbers from the design, and the open items.
 - Server, later: a passage race waits for every connected racer, so one who is paused or stops typing holds up the results.
 - Warm-up later: a shared line and other racers' carets (needs the server).
-- **Carried forward** (in GLO-242's description): confetti physics (maybe GSAP Physics2D), ties for 1st.
+- **Carried forward** (in GLO-242's description): ties for 1st (needs the server).
 - Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
 
 ## Design system
