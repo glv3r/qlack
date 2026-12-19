@@ -1,14 +1,17 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { RaceMode } from '@qlack/engine';
+import type { RaceMode, RaceTheme } from '@qlack/engine';
 import { Room } from '../net/room';
+import { Socket } from '../net/socket';
 import { Avatar } from '../ui/avatar/avatar';
 import { Button } from '../ui/button/button';
 import { Card } from '../ui/card/card';
+import { FitScale } from '../ui/fit-scale';
 import { Header } from '../ui/header/header';
 import { ModeCard } from '../ui/mode-card/mode-card';
 import { Pill } from '../ui/pill/pill';
 import { RoomCode } from '../ui/room-code/room-code';
+import { ThemeTile } from '../ui/theme-tile/theme-tile';
 
 type PassageWords = Extract<RaceMode, { kind: 'passage' }>['words'];
 type TimerDuration = Extract<RaceMode, { kind: 'timer' }>['duration'];
@@ -17,11 +20,14 @@ type TimerDuration = Extract<RaceMode, { kind: 'timer' }>['duration'];
 // From the design's "02 Create room" (ui_kits/qlack-web/Setup.jsx).
 @Component({
   selector: 'app-setup',
-  imports: [Avatar, Button, Card, Header, ModeCard, Pill, RoomCode],
+  imports: [Avatar, Button, Card, Header, ModeCard, Pill, RoomCode, ThemeTile],
   templateUrl: './setup.html',
+  // Scaled to the window like the design's 1280 frame, and the picker and lobby.
+  hostDirectives: [FitScale],
 })
 export class Setup {
   protected readonly room = inject(Room);
+  private readonly socket = inject(Socket);
   private readonly router = inject(Router);
 
   protected readonly timerOptions: TimerDuration[] = [15, 30, 60];
@@ -31,8 +37,13 @@ export class Setup {
     { words: 100, label: 'long' },
   ];
 
-  // Lives in Room, not here, so the lobby's Start button can send it.
-  protected readonly mode = this.room.mode;
+  // In the design's order, the default first.
+  protected readonly themes: RaceTheme[] = ['night', 'slate', 'pine', 'plum'];
+
+  // Your picks so far: they start as the room's, and only reach the server when you
+  // leave this page.
+  protected readonly mode = linkedSignal(() => this.room.mode());
+  protected readonly theme = linkedSignal(() => this.room.theme());
 
   protected readonly me = computed(() => this.room.players().find((p) => p.id === this.room.you()));
   protected readonly myColor = computed(() => this.room.colors().get(this.room.you() ?? '') ?? 'lime');
@@ -52,7 +63,19 @@ export class Setup {
     this.mode.set(kind === 'timer' ? { kind, duration: 30 } : { kind, words: 50 });
   }
 
+  // Back to the picker to change your key. Your picks are sent first, so they're still here after.
+  protected back() {
+    this.sendSettings();
+    this.router.navigate(['/pick'], { queryParams: { change: '' } });
+  }
+
+  // The server stores the settings and sends them to everyone in a lobby_update.
+  private sendSettings() {
+    this.socket.send({ type: 'settings', mode: this.mode(), theme: this.theme() });
+  }
+
   protected openLobby() {
+    this.sendSettings();
     this.router.navigate(['/lobby']);
   }
 }

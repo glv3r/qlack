@@ -6,6 +6,9 @@ import { Tag } from '../tag/tag';
 // One racer in the lobby list, from design/system/components/src/game/RacerRow.jsx.
 // The row is the racer's colour; their key sits on it in card white.
 // Loud only. (The design's empty-seat row comes later.)
+// Ready shows twice, so it never rests on colour alone (design 03c): a ready row keeps its
+// shadow and a filled "ready" tag; a row that isn't sits flat with a dashed "not ready" tag.
+// The host gets neither tag: starting the race is their ready.
 @Component({
   selector: 'app-racer-row',
   imports: [Avatar, Tag],
@@ -18,13 +21,18 @@ import { Tag } from '../tag/tag';
     }
     @if (host()) {
       <app-tag variant="solid">host</app-tag>
+    } @else if (ready()) {
+      <app-tag variant="ready">ready</app-tag>
+    } @else {
+      <app-tag variant="waiting">not ready</app-tag>
     }
   `,
   host: {
     '[attr.data-color]': 'color()',
+    '[attr.data-ready]': 'ready()',
     class:
       'h-[80px] pl-[14px] pr-[18px] flex items-center gap-4 ' +
-      'border-3 border-q-ink rounded-row shadow-md ' +
+      'border-3 border-q-ink rounded-row shadow-md data-[ready=false]:shadow-none ' +
       playerFill,
   },
 })
@@ -34,4 +42,5 @@ export class RacerRow {
   readonly color = input<PlayerColor>('lime');
   readonly you = input(false);
   readonly host = input(false);
+  readonly ready = input(false);
 }

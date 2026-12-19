@@ -22,3 +22,4 @@ export const WORDS = [
 ] as const;
 
 export const AVATARS = ["esc","enter","bksp","tab","shift","caps","space","ctrl","alt","del","fn","?"] as const
+export const THEMES = ["night", "plum", "slate", "pine"] as const

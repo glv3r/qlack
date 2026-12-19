@@ -15,14 +15,15 @@ export function checkKey(stamp: number, arrivedAt: number, sync: ClockSync, last
 
     if (transit < -sync.errorBound!) return { ok: false, reason: "from the future" }
 
-    // It claims to be older than a key already accepted
-    if (pressed < lastTime) return { ok: false, reason: "went backwards" }
+    let time = pressed
+    let clamped = false
 
-    if (transit < 0) return { ok: true, time: arrivedAt, clamped: true }
+    if (transit < 0) { time = arrivedAt; clamped = true }
+    else if (transit > sync.window) { time = arrivedAt - sync.window; clamped = true }
 
-    if (transit > sync.window) return { ok: true, time: arrivedAt - sync.window, clamped: true }
+    if (time < lastTime) { time = lastTime; clamped = true }
 
-    return { ok: true, time: pressed, clamped: false }
+    return { ok: true, time, clamped }
 }
 
 function getRandomInt(min: number, max: number): number {

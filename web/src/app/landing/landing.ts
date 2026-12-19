@@ -5,12 +5,14 @@ import { Router } from '@angular/router';
 import type { ClientMessage } from '@qlack/engine';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
+import { codeFromLink } from '../room-link';
 import { Button } from '../ui/button/button';
 import { Card } from '../ui/card/card';
 import { Header } from '../ui/header/header';
 import { Input } from '../ui/input/input';
 
 // The landing page at /: pick a name, then create a room or join one by code.
+// Also at /r/Q7KX, a room link: the same page with the code already filled in.
 @Component({
   selector: 'app-landing',
   imports: [Button, Card, FormsModule, Header, Input],
@@ -22,9 +24,12 @@ export class Landing {
   // Injected first so Room is listening (and fills in its state) before our own handler runs.
   private readonly room = inject(Room);
 
+  // The room you were invited to, or null. The app shows it on the too-small screen too.
+  readonly linkCode = codeFromLink();
+
   // [(ngModel)] keeps these in step with the fields, both ways.
   protected readonly name = signal('');
-  protected readonly code = signal('');
+  protected readonly code = signal(this.linkCode ?? '');
   // The last thing that went wrong, shown under the form. null hides it.
   protected readonly error = signal<string | null>(null);
 

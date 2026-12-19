@@ -51,6 +51,24 @@
   --color-q-night-deep: #0a0907;
   --color-q-error: #c9645a;
 
+  /* Race themes: the other three dark surfaces. Each sets five colours (background, card, rules,
+     untyped words, small labels); typed words, carets and player colours are the same on all of them. */
+  --color-q-slate: #222733;
+  --color-q-slate-card: #2a303e;
+  --color-q-slate-line: #434b5e;
+  --color-q-slate-untyped: #6f7890;
+  --color-q-slate-label: #939cb3; /* not in the design: matched to pine's */
+  --color-q-pine: #14231d;
+  --color-q-pine-card: #1b2d26;
+  --color-q-pine-line: #35493f;
+  --color-q-pine-untyped: #64786d;
+  --color-q-pine-label: #8fa096;
+  --color-q-plum: #221a2c;
+  --color-q-plum-card: #2b2237;
+  --color-q-plum-line: #473b58;
+  --color-q-plum-untyped: #786c8a;
+  --color-q-plum-label: #9c90ae; /* not in the design: matched to pine's */
+
   /* Spacing */
   /* Not a design token: zero, so min-h-0 / min-w-0 / inset-0 exist (flex and grid children need them to shrink). */
   --spacing-0: 0px;

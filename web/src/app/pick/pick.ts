@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AVATARS, type AvatarKey } from '@qlack/engine';
 import { Room } from '../net/room';
 import { Socket } from '../net/socket';
@@ -8,6 +8,7 @@ import { Avatar } from '../ui/avatar/avatar';
 import { AvatarTile } from '../ui/avatar-tile/avatar-tile';
 import { Button } from '../ui/button/button';
 import { Header } from '../ui/header/header';
+import { FitScale } from '../ui/fit-scale';
 import { Pill } from '../ui/pill/pill';
 import { PlayerColor } from '../ui/player-color';
 
@@ -23,6 +24,8 @@ const COUNT_WORDS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seve
   selector: 'app-pick',
   imports: [Avatar, AvatarTile, Button, Header, Pill],
   templateUrl: './pick.html',
+  // Scaled to the window like the design's 1024–1920 frames.
+  hostDirectives: [FitScale],
 })
 export class Pick {
   private readonly socket = inject(Socket);
@@ -30,9 +33,19 @@ export class Pick {
   protected readonly room = inject(Room);
 
   protected readonly avatars = AVATARS;
+  // Leave first, then go home. Navigate before clearing the room, so this page's
+  // "not in a room" redirect doesn't race the navigation.
+  protected back() {
+    this.socket.send({ type: 'leave_room' });
+    this.router.navigate(['/']).then(() => this.room.leave());
+  }
   protected readonly error = signal<string | null>(null);
-  // Set once you press the button, so it can't be pressed twice while the server answers.
-  protected readonly sending = signal(false);
+  // The avatar you confirmed, until the server answers. The button is off meanwhile,
+  // so it can't be pressed twice.
+  private readonly sent = signal<AvatarKey | null>(null);
+  protected readonly sending = computed(() => this.sent() !== null);
+  // Came back from /setup (/pick?change) to change a key you already have.
+  private readonly changing = inject(ActivatedRoute).snapshot.queryParamMap.has('change');
 
   // Who holds each avatar, for everyone but you: avatar → owner's name and colour.
   protected readonly owners = computed(() => {
@@ -79,13 +92,14 @@ export class Pick {
       if (!this.room.code() && !this.room.rejoining()) this.router.navigate(['/']); // not in a room
       // You have a key (just confirmed, or already had one before a refresh): the host
       // goes on to set up the race, everyone else to the lobby.
-      else if (this.mine()) {
+      // When changing, having one isn't enough: wait until it's the one you just confirmed.
+      else if (this.mine() && (!this.changing || this.mine() === this.sent())) {
         localStorage.setItem(LAST_AVATAR_KEY, this.mine()!);
         this.router.navigate([this.isHost() ? '/setup' : '/lobby']);
       }
     });
     this.socket.on('error').pipe(takeUntilDestroyed()).subscribe((m) => {
-      this.sending.set(false);
+      this.sent.set(null);
       this.error.set(m.message);
     });
   }
@@ -99,7 +113,7 @@ export class Pick {
     const avatar = this.chosen();
     if (!avatar) return;
     this.error.set(null);
-    this.sending.set(true);
+    this.sent.set(avatar);
     this.socket.send({ type: 'pick_avatar', avatar });
   }
 }

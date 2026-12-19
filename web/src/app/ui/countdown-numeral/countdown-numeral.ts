@@ -1,4 +1,11 @@
-import { Component, input } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, input } from '@angular/core';
+import { gsap } from 'gsap';
+import { CustomEase } from 'gsap/CustomEase';
+
+// The slam's overshoot, the same curve the CSS version used: cubic-bezier(0.2, 1.4, 0.4, 1).
+// It climbs past the end (1.4) and settles back, so the digit lands a touch small, then fits.
+gsap.registerPlugin(CustomEase);
+const SLAM = CustomEase.create('slam', 'M0,0 C0.2,1.4 0.4,1 1,1');
 
 // The 3-2-1 numeral, from design/system/components/src/race/CountdownNumeral.jsx.
 // Card fill, ink outline and a hard ink drop, tilted -4°.
@@ -9,6 +16,8 @@ import { Component, input } from '@angular/core';
   selector: 'app-countdown-numeral',
   template: '{{ n() }}',
   styles: `
+    /* The tilt is the rotate property, not transform: GSAP writes transform for the slam,
+       and the two combine, so the digit stays tilted the whole way in. */
     :host {
       display: inline-block;
       font-family: var(--font-sans);
@@ -19,21 +28,25 @@ import { Component, input } from '@angular/core';
       color: var(--color-q-card);
       -webkit-text-stroke: calc(1em / 56) var(--color-q-ink);
       text-shadow: calc(1em * 24 / 560) calc(1em * 24 / 560) 0 var(--color-q-ink);
-      transform: rotate(var(--tilt-countdown));
-      animation: slam 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
-    }
-    /* From the design's UI kit: in from 1.6x and transparent. */
-    @keyframes slam {
-      from { transform: scale(1.6) rotate(var(--tilt-countdown)); opacity: 0; }
-      to { transform: scale(1) rotate(var(--tilt-countdown)); opacity: 1; }
-    }
-    /* Reduced motion: no slam, just the digit change. */
-    @media (prefers-reduced-motion: reduce) {
-      :host { animation: none; }
+      rotate: var(--tilt-countdown);
     }
   `,
   host: { 'aria-hidden': 'true' }, // the page announces the beat in text instead
 })
 export class CountdownNumeral {
   readonly n = input.required<number>();
+
+  constructor() {
+    const host = inject(ElementRef<HTMLElement>).nativeElement;
+
+    // From the design's UI kit: in from 1.6x and transparent, over 260ms.
+    // matchMedia runs this only when the viewer hasn't asked for reduced motion; otherwise the
+    // digit just appears. It also tracks the tween, so revert() stops it if the beat ends early.
+    // In the constructor, before the first paint, so the digit never shows at full size first.
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from(host, { scale: 1.6, opacity: 0, duration: 0.26, ease: SLAM });
+    });
+    inject(DestroyRef).onDestroy(() => mm.revert());
+  }
 }

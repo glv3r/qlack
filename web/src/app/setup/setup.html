@@ -9,7 +9,11 @@
 </app-header>
 
 <main class="px-page-gutter pt-[4px] pb-[48px]">
-  <h1 class="mt-[14px] mb-[44px] font-bold text-[88px] leading-[0.95] tracking-[-0.04em]">Set up the race.</h1>
+  <!-- Back to the picker. You stay in the room, unlike the picker's own back. -->
+  <button type="button" class="font-mono text-[16px] cursor-pointer hover:underline" (click)="back()">
+    <span aria-hidden="true">←</span> back
+  </button>
+  <h1 class="mt-[14px] mb-[38px] font-bold text-[88px] leading-[0.95] tracking-[-0.04em]">Set up the race.</h1>
 
   <!-- The modes on the left; your room and the way into the lobby on the right, in a fixed 500px card. -->
   <div class="grid grid-cols-[minmax(0,1fr)_500px] gap-[56px] items-start">
@@ -61,6 +65,16 @@
             </span>
           </div>
         </app-mode-card>
+      </div>
+
+      <div class="mt-[22px] flex justify-between items-baseline">
+        <span id="theme-label" class="font-mono text-[13px] tracking-widest uppercase">Race theme</span>
+        <span class="font-mono text-[14px] text-fg-2">what everyone races on</span>
+      </div>
+      <div role="radiogroup" aria-labelledby="theme-label" class="grid grid-cols-4 gap-[18px]">
+        @for (t of themes; track t) {
+          <button appThemeTile [theme]="t" [selected]="theme() === t" (click)="theme.set(t)"></button>
+        }
       </div>
     </div>
 

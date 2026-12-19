@@ -120,4 +120,59 @@
       }
     </section>
   }
+
+  <!-- Stickers are loud only, so they get a paper strip of their own. -->
+  <section data-register="loud" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Sticker</h3>
+    <div class="flex items-center gap-12 py-6 pl-4">
+      <app-sticker>fastest fingers</app-sticker>
+      <app-sticker color="pink">drop it in the group chat</app-sticker>
+      <app-sticker color="sky" [rotate]="-6">you</app-sticker>
+      <app-sticker variant="stamp">You won</app-sticker>
+    </div>
+  </section>
+  <section data-register="loud" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">WinnerCard · everyone else / the winner's own screen</h3>
+    <div class="grid grid-cols-2 gap-13 max-w-[1300px] pt-8 pr-10">
+      <app-winner-card name="priya" avatar="bksp" color="pink" [wpm]="112.4" [acc]="98" />
+      <app-winner-card name="sam" avatar="enter" color="lime" [wpm]="97" [acc]="96" [you]="true" [stamp]="true" />
+    </div>
+  </section>
+  <!-- Result rows need the full width (the lg grid alone is ~610px), so they sit below the two columns. -->
+  <section data-register="loud" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">ResultRow · md</h3>
+    <div class="flex flex-col gap-4 max-w-[980px]">
+      <app-result-row [rank]="1" name="priya" avatar="bksp" color="pink" [wpm]="112.4" [acc]="98" />
+      <app-result-row [rank]="2" name="sam" avatar="enter" color="lime" [wpm]="97" [acc]="95.6" [you]="true" />
+      <app-result-row [rank]="3" name="nadia" avatar="tab" color="sky" [wpm]="81" [acc]="91" />
+    </div>
+  </section>
+  <!-- The reveal starts dark: hidden rows, then each one flips to its colour (lg). -->
+  <section data-register="quiet" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">ResultRow · hidden → revealed (lg)</h3>
+    <div class="flex flex-col gap-4 max-w-[1100px]">
+      <app-result-row [rank]="1" name="priya" avatar="bksp" color="pink" [wpm]="112" [acc]="98" [hidden]="true" />
+      <app-result-row [rank]="2" name="sam" avatar="enter" color="lime" [wpm]="97" [acc]="96" [hidden]="true" [you]="true" />
+      <app-result-row [rank]="3" name="nadia" avatar="tab" color="sky" [wpm]="81" [acc]="91" size="lg" />
+    </div>
+  </section>
+  <!-- The four race themes: the same race parts, repainted by data-theme alone. -->
+  @for (theme of themes; track theme) {
+    <section data-register="quiet" [attr.data-theme]="theme" class="flex flex-col gap-7 p-page-gutter">
+      <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Race theme · {{ theme }}</h3>
+      <div class="flex justify-between items-start">
+        <app-word-counter [value]="3" [total]="12" meta="words" />
+        <app-standings [wpms]="[112, 97, 81]" [you]="1" />
+      </div>
+      <app-passage [words]="raceWords" [current]="3" [others]="[{ wordIndex: 6, charIndex: 2, color: 'pink', avatar: 'bksp' }]" />
+    </section>
+  }
+  <!-- Confetti fires from a point: here, the middle of the button. -->
+  <section class="col-span-full flex flex-col gap-4 p-page-gutter">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">Confetti</h3>
+    <div>
+      <button appButton (click)="burst($event)">Fire confetti</button>
+    </div>
+  </section>
 </div>
+<app-confetti />
