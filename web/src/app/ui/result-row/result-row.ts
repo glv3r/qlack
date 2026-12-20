@@ -5,7 +5,7 @@ import { PlayerColor, playerFill } from '../player-color';
 import { Tag } from '../tag/tag';
 
 // 1 → "1st", 2 → "2nd", 3 → "3rd", then "th" (rooms hold 8, so no 11th/12th to worry about).
-const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+export const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 
 // One racer on the results, from design/system/components/src/results/ResultRow.jsx.
 // Two states, for the reveal:
@@ -19,7 +19,7 @@ const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 
   imports: [Avatar, DecimalPipe, Tag],
   template: `
     @if (hidden()) {
-      <span class="text-[44px] font-bold tracking-[-0.03em] text-q-night-fg-4">{{ place() }}</span>
+      <span class="text-[44px] font-bold tracking-[-0.03em] text-q-night-fg-4">{{ undecided() ? '—' : place() }}</span>
       <span
         class="size-[56px] grid place-items-center border-2 border-dashed border-q-night-fg-5 rounded-[10px] font-mono text-[22px] text-q-night-fg-4"
         >?</span
@@ -41,7 +41,8 @@ const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 
       <span class="flex items-center gap-[10px] min-w-0">
         <span class="truncate font-bold tracking-[-0.03em]" [class]="lg() ? 'text-[40px]' : 'text-[32px]'">{{ name() }}</span>
         @if (you()) {
-          <app-tag>you</app-tag>
+          <!-- Ink in either register: it sits on a player colour, and the reveal is dark. -->
+          <app-tag class="text-q-ink! border-q-ink!">you</app-tag>
         }
       </span>
       @if (dnf()) {
@@ -73,6 +74,8 @@ export class ResultRow {
   // Didn't finish (dropped and never came back): a DNF tag in place of accuracy.
   readonly dnf = input(false);
   readonly hidden = input(false);
+  // Hidden rows only: level on WPM with another, so showing the place would give the result away.
+  readonly undecided = input(false);
   readonly size = input<'md' | 'lg'>('md');
 
   protected readonly place = computed(() => ordinal(this.rank()));

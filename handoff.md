@@ -1,6 +1,6 @@
 # Qlack handoff
 
-Written 19 December 2026. Branch `web`, caught up with `main`. [PR #2](https://github.com/glv3r/qlack/pull/2) merged everything up to the room links (`bd258bb`). The GLO-242 ribbon is committed (`07ef58e`). Uncommitted: the new confetti fall, this file and `CLAUDE.md`.
+Written 20 December 2026. Branch `web`. PR #2 and [PR #3](https://github.com/glv3r/qlack/pull/3) are merged into `main`. Not in `main` yet: the Caps Lock hint and passage fix (`8964e02`). Uncommitted: all the tie work (`server/race.ts` and the results files in `web/`), this file and `CLAUDE.md`.
 
 Read `CLAUDE.md` first: it has the working rules. In short:
 - Claude writes `web/`. Daniel writes `engine/` and `server/`, and Claude explains and reviews there.
@@ -11,59 +11,39 @@ Read `CLAUDE.md` first: it has the working rules. In short:
 
 Qlack is a typing race played live against friends in private rooms. The server is authoritative.
 
-We are in Phase 2 (the web app). The whole game works from start to finish: landing, avatar, setup, lobby, countdown, race, results, rematch. The next ticket is [GLO-242, the landing ribbons](https://linear.app/glovers-projects/issue/GLO-242/phase-2-landing-hero-racing-ribbons-animation). It is In Progress.
+Phase 2 (the web app) is finished. The whole game works from start to finish: landing, avatar, setup, lobby, countdown, race, results, rematch. We are now in Phase 3. The next ticket is [GLO-243, the playtest with friends](https://linear.app/glovers-projects/issue/GLO-243/phase-3-lan-playtest-with-friends), then [GLO-244, deploying](https://linear.app/glovers-projects/issue/GLO-244/phase-3-deploy-to-hetzner-playqlackcom).
 
 ## Where we stand
 
-GLO-231 to GLO-241 are done, and so are the UI changes Daniel made in the design file after GLO-241. `CLAUDE.md` lists what each one covers.
+GLO-231 to GLO-242 are done. `CLAUDE.md` lists what each one covers.
 
-Checked on 19 December: the engine, server and web typechecks pass, and `bun test` gives 31 pass, 0 fail.
+Checked on 20 December: the web typecheck passes, and `bun test` gives 31 pass, 0 fail.
 
-## What has changed since the last handoff (17 December)
+## What has changed since the last handoff (19 December)
 
-**GLO-241, results**
-- The reveal: rows flip from last place up to 1st (GSAP), Space skips it, and the page scrolls with the flips when the room is full.
-- The settled page scrolls like the lobby. DNF rows have a tag.
-- The winner gets keycap confetti when "you take it" appears.
-- Rematch sends everyone back to the lobby to ready up. Leave room works.
+**Landing ribbon:** finished, all of it on an 8 second loop.
 
-**UI changes from the design**
-- Landing, picker, setup and lobby scale with the window.
-- Lobby: the big code card becomes a small ticket once a second player joins, next to a solo typing warm-up.
-- Race themes: the host picks one on `/setup`, and the server keeps `mode` and `theme` on the room.
-- Too-small screen: shown under 1024 × 768. Mid-race it becomes "Your race is paused.", keeps your progress and ignores keys.
-- Room links: `/r/CODE` opens the landing page with the code filled in. Phones get a card to copy the link.
+**Confetti:** the keys fall with GSAP's Physics2D.
 
-**Open bugs from the last handoff, now fixed in the code:** a DNF player who rejoins after the race gets the results, a rematch removes players who never came back, and a rematch no longer loops the client.
+**Ties**
+- **Ranking (server):** higher wpm first (to 2 decimals), then higher accuracy. If both match, the racers share a place and the next one is skipped: 1, 1, 3. Someone who didn't finish never ties with someone who did.
+- **Shared 1st:** one split card, "You tied for 1st." for the winners and "Dead heat." for everyone else, confetti in only the tied colours, and "Settle it" in place of Rematch. With reduced motion, a "Dead heat" stamp replaces the confetti.
+- **Tie lower down:** a bracket joins the rows.
+- **Reveal:** tied cards flip together. If the top racers have the same wpm, a bracket shows "124 = 124" and their places show "—" until they flip. That bracket depends on wpm only, so it also appears when accuracy then splits them.
 
-## Next step: GLO-242
+**Race:** a "Caps Lock is on" hint. Capitals count as wrong, which is Daniel's decision. The passage no longer runs off the right edge between 1024 and 1279px wide.
 
-Work continues on `web` (Daniel's choice). The ribbon is finished (all five steps below). The confetti is done too. What's left in the ticket is ties for 1st.
+**Results:** both halves now scale with the window.
 
-**What to build:** a curving ribbon of grey text along the bottom of the landing page. Four avatar chips race along it and paint the text in their colour. It loops every 8 seconds.
+## Next step: GLO-243
 
-**The design:** the "01 Landing" frames in the artifact linked in `CLAUDE.md`. The animation is the `makeA` function in the 1440 × 900 frame. Its main numbers:
-- **Band:** pinned to the bottom, full width, `clamp(300px, 37.8% of the height, 420px)` tall. It sits below the card and ignores clicks.
-- **Ribbon:** an SVG path, 42px wide with a 4px ink edge and a small hard shadow. It is drawn for 1440 × 900, then stretched so it always ends under the bottom edge of the Create room card.
-- **Text:** DM Mono 18px along the path, starting "the ferry leaves at nine…". Words are dropped from the end until the first letter is at least 16px onto the screen.
-- **Racers:** priya (caps, pink), jules (tab, sky), nadia (enter, lime), otto (bksp, lilac), with 44px avatars.
-- **Beats:** start at 0.6s, jules leads early, priya overtakes, otto wobbles at 2.4s and leaves a red typo, priya finishes at 6.2s with a "1st" stamp at 6.25s, fade at 7.3s.
-- **Reduced motion:** a still frame at 6.8s.
-
-**A possible order, one step at a time:**
-1. The band and the static ribbon, ending under the card at every size (**done**, `web/src/app/ui/ribbon/ribbon.ts`)
-2. The grey text and the checkered finish (**done**)
-3. The racers moving and painting the text (**done**, with a still frame for reduced motion)
-4. The overtake, wobble, typo and "1st" stamp (**done**; unlike the design, Otto stays on top while he wobbles, and the typo skips spaces)
-5. The loop and fade (**done**; it pauses behind the too-small screen)
-
-**Also in the ticket, carried from GLO-241:**
-- **Confetti physics (done):** the keys fall with GSAP's Physics2D instead of our own drag maths, so they keep speeding up. Daniel compared both and chose this one.
-- **Ties for 1st:** `endRace` ranks by position, so equal WPM still gives ranks 1 and 2. It needs a server change (Daniel), then a decision on the headline and winner card.
+1. **Daniel, on the server:** list tied racers alphabetically. The `localeCompare` lines in both `endRace` sorts do nothing yet, because their result isn't used. Return accuracy only when it isn't 0, then return the name comparison last. It changes the order tied names appear in, not their ranks.
+2. **The playtest:** Daniel and two friends on different machines finish a race and agree on who won. Play both modes and include a forced disconnect. Daniel has already raced one person over a tunnel.
 
 ## Still open
 
 **Decisions for Daniel**
+- The design's note says passage races rank by finish time. Ours rank by wpm in both modes.
 - `MIN_HEIGHT` in `web/src/app/viewport.ts` is 768, measured on the page area. Browser toolbars take some of the height, so a 1366 × 768 laptop always gets the too-short screen.
 
 **Server and engine (Daniel)**
@@ -71,6 +51,7 @@ Work continues on `web` (Daniel's choice). The ribbon is finished (all five step
 - The "went backwards" test in `server/lobby/timing.test.ts` is commented out, on purpose for now.
 
 **Web**
+- The Caps Lock hint isn't in the lobby warm-up.
 - A player who has already finished and then shrinks the window still sees "Your race is paused."
 - The race pause was tested in a passage race, not a timer race. The clock keeps running while you are paused.
 - A refresh mid-race can show the default night theme for a moment before the room's theme arrives.
@@ -94,10 +75,9 @@ Work continues on `web` (Daniel's choice). The ribbon is finished (all five step
 
 ## Files that matter
 
-For GLO-242:
-- `web/src/app/landing/landing.html` and `landing.ts`: the page the ribbon goes on
-- `web/src/app/ui/ribbon/ribbon.ts`: the ribbon
-- `web/src/app/ui/avatar/`: the racer chips
+Results and ties:
+- `web/src/app/results/results.ts` and `reveal.ts`: the settled page and the flips
+- `web/src/app/ui/tie-card/`, `winner-card/` and `result-row/`
 - `web/src/app/ui/confetti/confetti.ts`: the confetti, and an example of GSAP with reduced motion
 
 Client state and shared pieces:

@@ -259,15 +259,29 @@ export function endRace(room: Room, code: string){
     const nonDNFRows = rows.filter(r => !r.dnf)
 
     // Sort rows by wpm in desc. order
-    dnfRows.sort((a, b) => b.wpm - a.wpm)
-    nonDNFRows.sort((a, b) => b.wpm - a.wpm)
+    dnfRows.sort((a, b) => {
+        const byWpm = b.wpm - a.wpm
+        a.name.localeCompare(b.name)
+        if (byWpm !== 0) return byWpm
+        return b.accuracy - a.accuracy
+    })
+    nonDNFRows.sort((a, b) => {
+        const byWpm = b.wpm - a.wpm
+        a.name.localeCompare(b.name)
+        if (byWpm !== 0) return byWpm
+        return b.accuracy - a.accuracy
+    })
 
     const ordered = [...nonDNFRows, ...dnfRows]
 
-    const updatedRows = ordered.map((r, index) => ({
-        ...r,
-        rank: index + 1,
-    }))
+    const updatedRows = ordered.map((r) => {
+        // Index of the first row in ordered that has the same wpm, accuracy and 
+        // dnf as r
+        const first = ordered.findIndex((o) => 
+            o.wpm === r.wpm && o.accuracy === r.accuracy && o.dnf === r.dnf
+        )
+        return {...r, rank: first + 1}
+    })
 
     room.results = updatedRows;
     broadcast(roomTopic(code), { type: "results", results: updatedRows, mode: mode })

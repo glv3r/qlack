@@ -15,6 +15,7 @@ import { RoomCode } from '../ui/room-code/room-code';
 import { Standings } from '../ui/standings/standings';
 import { Sticker } from '../ui/sticker/sticker';
 import { Tag } from '../ui/tag/tag';
+import { TieCard, TiedRacer } from '../ui/tie-card/tie-card';
 import { WinnerCard } from '../ui/winner-card/winner-card';
 import { WordCounter } from '../ui/word-counter/word-counter';
 import { PlayerColor } from '../ui/player-color';
@@ -22,10 +23,17 @@ import { PlayerColor } from '../ui/player-color';
 // Every primitive, rendered once per register.
 @Component({
   selector: 'app-sheet',
-  imports: [Avatar, AvatarTile, Button, Card, Confetti, Input, ModeCard, Passage, Pill, RacerRow, ResultRow, RoomCode, Standings, Sticker, Tag, WinnerCard, WordCounter],
+  imports: [Avatar, AvatarTile, Button, Card, Confetti, Input, ModeCard, Passage, Pill, RacerRow, ResultRow, RoomCode, Standings, Sticker, Tag, TieCard, WinnerCard, WordCounter],
   templateUrl: './sheet.html',
 })
 export class Sheet {
+  protected readonly tied: TiedRacer[] = [
+    { id: '1', name: 'nadia', avatar: 'enter', color: 'lime', you: false },
+    { id: '2', name: 'priya', avatar: 'caps', color: 'pink', you: true },
+    { id: '3', name: 'jules', avatar: 'tab', color: 'sky', you: false },
+    { id: '4', name: 'maximilian', avatar: 'bksp', color: 'lilac', you: false },
+    { id: '5', name: 'otto', avatar: 'esc', color: 'orange', you: false },
+  ];
   protected readonly registers = ['loud', 'quiet'];
   protected readonly themes: RaceTheme[] = ['night', 'slate', 'pine', 'plum'];
   // A race in progress, for the themes: typed words, one mistake, then untyped.

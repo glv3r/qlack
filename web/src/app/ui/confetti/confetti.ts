@@ -1,11 +1,12 @@
 import { Component, DestroyRef, ElementRef, inject } from '@angular/core';
 import { gsap } from 'gsap';
 import { Physics2DPlugin } from 'gsap/Physics2DPlugin';
+import { PlayerColor } from '../player-color';
 
 gsap.registerPlugin(Physics2DPlugin);
 
 // Keycap confetti, from the design's "06c Results — winner's view" (its makeC script).
-// Tiny keycaps in the player palette, some printed with the winner's name, burst from a point
+// Tiny keycaps in the player palette (or only the tied winners' colours), some printed with their names, burst from a point
 // (the winner's card), shot up from both bottom corners and rained from the top. Gone in about 4s.
 // They're solid little blocks, so they fall like it: GSAP's Physics2D keeps them speeding up all the way down.
 // Only the winner's screen fires it. With reduced motion it never fires: the card's stamp says it instead.
@@ -15,7 +16,17 @@ const PIECE =
   'absolute left-0 top-0 box-border flex items-center justify-center will-change-transform ' +
   'border-[2.5px] border-q-ink shadow-[0_3px_0_var(--color-q-ink)] font-mono font-medium leading-none text-q-ink';
 // Every player colour, each written out in full so Tailwind can find it.
-const FILLS = ['bg-q-lime', 'bg-q-pink', 'bg-q-sky', 'bg-q-lilac', 'bg-q-orange', 'bg-q-mint', 'bg-q-sun', 'bg-q-magenta'];
+const FILLS: Record<PlayerColor, string> = {
+  lime: 'bg-q-lime',
+  pink: 'bg-q-pink',
+  sky: 'bg-q-sky',
+  lilac: 'bg-q-lilac',
+  orange: 'bg-q-orange',
+  mint: 'bg-q-mint',
+  sun: 'bg-q-sun',
+  magenta: 'bg-q-magenta',
+};
+const ALL = Object.keys(FILLS) as PlayerColor[];
 
 // The design's 160 (a quarter burst, half cannons, a quarter rain), then extra rain on top.
 const MIXED = 160;
@@ -43,7 +54,8 @@ export class Confetti {
   }
 
   // Burst from (x, y), in viewport px, with the winner's name printed on every third piece.
-  fire(x: number, y: number, name: string) {
+  // colors: which player colours to mix, in equal parts. All eight unless told otherwise.
+  fire(x: number, y: number, name: string, colors: PlayerColor[] = ALL) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.stop?.();
 
@@ -57,7 +69,7 @@ export class Confetti {
     const keys = Array.from({ length: COUNT }, (_, i) => {
       const size = 16 + Math.round(rnd(i, 1) * 14);
       const el = document.createElement('div');
-      el.className = `${PIECE} ${FILLS[Math.floor(rnd(i, 9) * FILLS.length)]}`;
+      el.className = `${PIECE} ${FILLS[colors[Math.floor(rnd(i, 9) * colors.length)]]}`;
       el.style.width = el.style.height = `${size}px`;
       el.style.borderRadius = `${Math.round(size * 0.22)}px`;
       el.style.fontSize = `${Math.round(size * 0.5)}px`;

@@ -138,6 +138,13 @@
       <app-winner-card name="sam" avatar="enter" color="lime" [wpm]="97" [acc]="96" [you]="true" [stamp]="true" />
     </div>
   </section>
+  <section data-register="loud" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
+    <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">TieCard · two racers / five</h3>
+    <div class="grid grid-cols-2 gap-13 max-w-[1300px] pt-8 pr-10">
+      <app-tie-card [racers]="tied.slice(0, 2)" [wpm]="124" [acc]="98" />
+      <app-tie-card [racers]="tied" [wpm]="124" [acc]="98" />
+    </div>
+  </section>
   <!-- Result rows need the full width (the lg grid alone is ~610px), so they sit below the two columns. -->
   <section data-register="loud" class="col-span-full flex flex-col gap-4 p-page-gutter bg-surface">
     <h3 class="font-mono text-[13px] tracking-[0.1em] uppercase text-fg-muted">ResultRow · md</h3>

@@ -24,10 +24,11 @@ Daniel is learning by building, in very small steps.
 - UI changes from the design file, done: responsive landing and picker (`ui/fit-scale.ts`), lobby direction D (ticket + solo warm-up), and race themes (host picks on `/setup`, sent as `settings`; the server keeps `mode` and `theme` on the room; `data-theme` repaints the race and warm-up).
 - `/setup` also has "← back" (to `/pick?change`, where having a key doesn't send you straight on) and scales like the picker and lobby.
 - Too-small screen (under 1024 × 768, `viewport.ts`): shown over every page by `app.html`, with the page kept alive underneath; the race shows its own paused version and ignores keys. Room links work: `/r/CODE` is the landing page with the code filled in (`room-link.ts`), and small screens get a "Joining CODE?" card.
-- **Now:** everything above is merged into `main` (PR #2, 19 December 2026). GLO-242 (landing ribbons) is in progress: the ribbon race (`ui/ribbon`, an 8s loop driven by one `time` signal) and the confetti's new fall (GSAP Physics2D) are done; ties for 1st are left. `handoff.md` has the plan, the ribbon's numbers from the design, and the open items.
+- GLO-242 done: landing ribbons (`ui/ribbon`, an 8s loop driven by one `time` signal), confetti that falls with GSAP Physics2D, and ties. The server ranks by wpm, then accuracy; an exact match on both shares the place and the next one skips (1, 1, 3). A shared 1st gets the split card (`ui/tie-card`), "You tied for 1st." / "Dead heat.", confetti in the tied colours and "Settle it"; a tie lower down gets a bracket. In the reveal, tied rows flip together, and racers level on the top wpm get the "124 = 124" bracket. `/results` scales with the window.
+- Race: a "Caps Lock is on" hint under the passage. Capitals count as wrong on purpose; don't convert them.
+- **Now:** Phase 3, GLO-243 (playtest with friends). `handoff.md` has the open items. First one is Daniel's: list tied racers alphabetically in `endRace`.
 - Server, later: a passage race waits for every connected racer, so one who is paused or stops typing holds up the results.
 - Warm-up later: a shared line and other racers' carets (needs the server).
-- **Carried forward** (in GLO-242's description): ties for 1st (needs the server).
 - Test bots: a throwaway script joins N bots to a room (`join_room`, `pick_avatar`, answer pings). Recreate it when needed to test full rooms.
 
 ## Design system
